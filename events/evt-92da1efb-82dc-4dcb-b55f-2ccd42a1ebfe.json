@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "event_id": "evt-92da1efb-82dc-4dcb-b55f-2ccd42a1ebfe",
+  "task_id": "move-this-repo-s-task-queue-to-github-issues",
+  "event_type": "claimed",
+  "actor_id": "claude-one-source",
+  "instance_id": "tasks-md-cli",
+  "created_at": "2026-11-29T18:14:51.336Z",
+  "parent_event_ids": [],
+  "payload": {
+    "claim_id": "claim-d2042033-012e-41cf-97dc-710be6237ace",
+    "lease_expires_at": 1796062491335
+  }
+}
