@@ -12,6 +12,11 @@ export function createBackend(
   if (config.backend === "github-issues") {
     return createGitHubIssuesBackend({ repo: config.repo, label: config.label });
   }
+  if (config.backend === "jira") {
+    throw new Error(
+      "This repo declares task_backend: jira. tasks.md has no live Jira client yet: manage tickets in Jira, and use `tasks sync jira` to pull them into a view.",
+    );
+  }
   if (config.backend === "git-native") {
     return createGitNativeBackend(directory);
   }

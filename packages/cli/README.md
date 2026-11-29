@@ -45,7 +45,7 @@ tasks telemetry status                # anonymous usage counts: status, on, off,
 | `diff` | `[<ref>]`, `--json` | Show TASKS.md changes since the given git ref (default `HEAD`) |
 | `watch` | `[<dir>]`, `--fix` | Watch TASKS.md and auto-lint on save. `--fix` reuses `tasks-lint --fix` to remove `[x]` completed tasks. Logs one content-free event per lint run ([observability](../../docs/observability.md)); `TASKS_EVENTS=0` turns it off |
 | `sync <provider>` | provider-specific (below) | Sync issues from `github`, `jira`, or `linear` into TASKS.md |
-| `migrate` | `--apply` | Import the file-backend `TASKS.md` into a git-native event log (dry-run unless `--apply`; preserves ids; rollback documented in the output) |
+| `migrate` | `--to`, `--apply`, `--repo`, `--label`, `--guard`, `--json` | Move the queue to another backend (dry-run unless `--apply`). `--to git-native` (default) imports `TASKS.md` into the event log; `--to github-issues` opens one issue per task (template as body, `tasks.md` + `priority/P*` labels), skips titles that are already open, and skips any issue whose `--guard` command exits non-zero |
 | `fleet init` | `--backend`, `--agent`, `--all` | Idempotent one-prompt fleet install: writes `.tasksmd.json`, `lefthook.yml`, the projection workflow, installs agent commands, and prints ruleset guidance |
 | `fleet stats` | — | Contention metrics for the git-native `tasks-claims` log (events by type, open/claimed/done, stale leases, reclaim count, contention ratio vs the 20% Phase-4 tripwire). Names each corrupt event as `<commit>:<path>` so you can `git show` it |
 | `fleet compact` | — | Rewrite the `tasks-claims` log to a fold-equivalent minimum (drops terminal tasks; preserves open-task state). Single-writer maintenance |

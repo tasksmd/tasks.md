@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { resolveDeclaredBackend } from "@tasks-md/parser";
 import { findGitRoot } from "./parser.js";
 
-export type BackendKind = "tasks-md" | "github-issues" | "git-native";
+export type BackendKind = "tasks-md" | "github-issues" | "git-native" | "jira";
 
 export interface BackendConfig {
   backend: BackendKind;
@@ -13,27 +14,13 @@ export interface BackendConfig {
   label: string;
 }
 
-const CONFIG_FILE = ".tasksmd.json";
 const DEFAULT_LABEL = "tasks.md";
 
-interface RawConfig {
-  backend?: string;
-  repo?: string;
-  label?: string;
-}
-
-function isBackendKind(value: string): value is BackendKind {
-  return (
-    value === "tasks-md" || value === "github-issues" || value === "git-native"
-  );
-}
-
 /**
- * Resolve the task backend for `directory`. Precedence (highest wins):
- *   1. `.tasksmd.json` at the git root (or `directory` if not in a repo)
- *   2. default: `tasks-md`
- *
- * `tasks-md` is the canonical default so existing repos are unaffected.
+ * Resolve the task backend for `directory`: the repo's one declaration at the
+ * git root (`Agentfile.yaml` `task_backend:`, `.agents/tasks.config.yaml`, or
+ * `.tasksmd.json` `backend`), else `tasks-md`. Two declarations that disagree
+ * throw — a repo has one source of tasks.
  */
 export function resolveBackend(directory: string): BackendConfig {
   let root = directory;
@@ -42,28 +29,11 @@ export function resolveBackend(directory: string): BackendConfig {
   } catch {
     // not a git repo — fall back to the directory itself
   }
-
-  let raw: RawConfig = {};
-  const configPath = join(root, CONFIG_FILE);
-  if (existsSync(configPath)) {
-    try {
-      raw = JSON.parse(readFileSync(configPath, "utf-8")) as RawConfig;
-    } catch {
-      throw new Error(`${CONFIG_FILE} is not valid JSON (at ${configPath})`);
-    }
-  }
-
-  const chosen = raw.backend ?? "tasks-md";
-  if (!isBackendKind(chosen)) {
-    throw new Error(
-      `Unknown task backend "${chosen}". Use "tasks-md", "github-issues", or "git-native".`,
-    );
-  }
-
+  const declared = resolveDeclaredBackend(root);
   return {
-    backend: chosen,
-    repo: raw.repo,
-    label: raw.label ?? DEFAULT_LABEL,
+    backend: declared.backend,
+    repo: declared.repo,
+    label: declared.label ?? DEFAULT_LABEL,
   };
 }
 

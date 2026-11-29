@@ -91,6 +91,11 @@ interface PickResult {
 }
 ```
 
+### Task template and backend declaration
+
+- `toTaskTemplate(task)` → `{ title, priority, body }`. The body is the task's field lines and sub-items, dedented. It is the GitHub issue body or Jira description for the same task. `parseTaskTemplate(template)` turns it back into a `Task`.
+- `resolveDeclaredBackend(root)` → `{ backend, source, repo?, label?, jiraProject?, declarations }`. It reads `Agentfile.yaml` `task_backend:`, then `.agents/tasks.config.yaml`, then `.tasksmd.json` `backend`. It throws on an unknown value or when two declarations disagree. No declaration means `tasks-md`. `readBackendDeclarations(root)` lists them all.
+
 `pickBestTask` is the single source of truth for queue ordering: walks `P0 → P1 → P2 → P3`, drops tasks that are claimed, blocked (non-empty `**Blocked**` OR a `**Blocked by**` ID still present in the queue), or carry the `standing-loop` tag. Within a priority it sorts by descending unblocking impact, then by descending tag overlap. Pass `agentName` to resume a prior claim before walking the queue.
 
 ## See also

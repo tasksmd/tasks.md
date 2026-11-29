@@ -428,3 +428,16 @@ export type {
   WorkspaceTask,
   BlockerRef,
 } from "./workspace.js";
+export {
+  DECLARED_BACKENDS,
+  EXTERNAL_BACKENDS,
+  readBackendDeclarations,
+  resolveDeclaredBackend,
+} from "./backend-declaration.js";
+export type {
+  BackendDeclaration,
+  DeclaredBackend,
+  ResolvedBackend,
+} from "./backend-declaration.js";
+export { toTaskTemplate, renderTemplateBody, parseTaskTemplate } from "./template.js";
+export type { TaskTemplate } from "./template.js";

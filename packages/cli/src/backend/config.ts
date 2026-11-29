@@ -1,8 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { findGitRoot } from "@tasks-md/parser";
+import { findGitRoot, resolveDeclaredBackend } from "@tasks-md/parser";
 
-export type BackendKind = "tasks-md" | "github-issues" | "git-native";
+export type BackendKind = "tasks-md" | "github-issues" | "git-native" | "jira";
 
 export interface BackendConfig {
   backend: BackendKind;
@@ -10,25 +8,25 @@ export interface BackendConfig {
   repo?: string;
   /** Marker label for github-issues. Default "tasks.md". */
   label: string;
+  /** Jira project key for jira. */
+  jiraProject?: string;
+  /** File that declared the backend, "--backend", or "default". */
+  source?: string;
 }
 
-const CONFIG_FILE = ".tasksmd.json";
 const DEFAULT_LABEL = "tasks.md";
-
-interface RawConfig {
-  backend?: string;
-  repo?: string;
-  label?: string;
-}
+const KINDS: readonly BackendKind[] = ["tasks-md", "github-issues", "git-native", "jira"];
 
 function isBackendKind(value: string): value is BackendKind {
-  return value === "tasks-md" || value === "github-issues" || value === "git-native";
+  return (KINDS as readonly string[]).includes(value);
 }
 
 /**
  * Resolve the task backend for `directory`. Precedence (highest wins):
  *   1. `override` (e.g. a `--backend` CLI flag)
- *   2. `.tasksmd.json` at the git root (or `directory` if not in a repo)
+ *   2. the repo's one declaration, read at the git root from
+ *      `Agentfile.yaml` (`task_backend:`), `.agents/tasks.config.yaml`, or
+ *      `.tasksmd.json` (`backend`). Two declarations that disagree throw.
  *   3. default: `tasks-md`
  *
  * `tasks-md` is the canonical default so existing repos are unaffected
@@ -45,26 +43,19 @@ export function resolveBackendConfig(
     // not a git repo — fall back to the directory itself
   }
 
-  let raw: RawConfig = {};
-  const configPath = join(root, CONFIG_FILE);
-  if (existsSync(configPath)) {
-    try {
-      raw = JSON.parse(readFileSync(configPath, "utf-8")) as RawConfig;
-    } catch {
-      throw new Error(`${CONFIG_FILE} is not valid JSON (at ${configPath})`);
-    }
-  }
-
-  const chosen = override ?? raw.backend ?? "tasks-md";
+  const declared = resolveDeclaredBackend(root);
+  const chosen = override ?? declared.backend;
   if (!isBackendKind(chosen)) {
     throw new Error(
-      `Unknown task backend "${chosen}". Use "tasks-md", "github-issues", or "git-native".`,
+      `Unknown task backend "${chosen}". Use ${KINDS.map((k) => `"${k}"`).join(", ")}.`,
     );
   }
 
   return {
     backend: chosen,
-    repo: raw.repo,
-    label: raw.label ?? DEFAULT_LABEL,
+    repo: declared.repo,
+    label: declared.label ?? DEFAULT_LABEL,
+    jiraProject: declared.jiraProject,
+    source: override ? "--backend" : declared.source,
   };
 }

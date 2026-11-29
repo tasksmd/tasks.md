@@ -4,7 +4,9 @@ v1.0
 
 ## Overview
 
-TASKS.md is a lightweight specification for agent task queues. A Markdown file that orchestrators and coding agents use to track and coordinate work in a repository.
+TASKS.md is a lightweight specification for agent task queues. Its core is the **task template**: a title, a priority (`P0`–`P3`), and indented `**Field**: value` lines such as `ID`, `Details`, `Hypothesis`, `Measurement`, `Success`, `Pivot`, and `Anchor`. Orchestrators and coding agents use it to track and coordinate work in a repository.
+
+The template is the same wherever it is stored. A `TASKS.md` Markdown file is the default storage. A repo can store the same template in GitHub issues or Jira tickets instead (see [Task backends](#task-backends)). Each repo declares **exactly one** source of tasks.
 
 It complements [AGENTS.md](https://agents.md/). AGENTS.md tells agents **how** to work. TASKS.md tells them **what** to work on.
 
@@ -534,7 +536,18 @@ This keeps the file focused on pending work. Each agent works on a different tas
 
 ### Selecting a backend
 
-A repo declares its backend in a `.tasksmd.json` file at the git root (or the working directory when not in a repo):
+A repo declares its **one** backend. tasks.md reads these places at the git root (or the working directory when not in a repo), in this order:
+
+1. `Agentfile.yaml` (or `Agentfile.yml`, `Agentfile`) — top-level `task_backend:` key.
+2. `.agents/tasks.config.yaml` — top-level `task_backend:` key.
+3. `.tasksmd.json` — `backend` key.
+
+```yaml
+# Agentfile.yaml
+task_backend: github-issues
+repo: owner/repo   # optional; default is the current repo
+label: tasks.md    # optional marker label
+```
 
 ```json
 {
@@ -544,13 +557,29 @@ A repo declares its backend in a `.tasksmd.json` file at the git root (or the wo
 }
 ```
 
-- **`backend`** — `tasks-md` (default), `github-issues`, or `git-native` (the collision-free fleet backend — see [Fleet coordination](#fleet-coordination)). Unknown values are rejected.
+- **`task_backend`** / **`backend`** — `tasks-md` (default), `git-native` (the collision-free fleet backend — see [Fleet coordination](#fleet-coordination)), `github-issues`, or `jira`. Unknown values are rejected.
 - **`repo`** — `owner/repo` for `github-issues`; omit to use the current directory's repo.
 - **`label`** — the marker label that identifies an issue as a task. Default `tasks.md`.
+- **`jira_project`** (YAML) / **`jiraProject`** (JSON) — the Jira project key for `jira`.
 
-`tasks-md` is assumed when no config file is present, so existing repos are unaffected. A `--backend <kind>` flag on the CLI overrides the config per-invocation.
+`tasks-md` is assumed when nothing declares a backend, so existing repos are unaffected. A `--backend <kind>` flag on the CLI overrides the declaration per-invocation.
 
-**Which to pick.** `tasks-md` is the zero-setup default for a solo or offline queue. Choose `git-native` the moment a repo has **more than one writer** — multiple contributors, or a fleet of machines each running parallel agents — so concurrent claims resolve by git ref-CAS instead of colliding on `TASKS.md` (see [Fleet coordination](#fleet-coordination)). Choose `github-issues` when the team already lives in a tracker. Converting an existing file-backed queue is `tasks migrate` (dry-run by default) followed by `tasks fleet init`; switching back is `rm .tasksmd.json` plus `git update-ref -d refs/heads/tasks-claims`.
+**One source per repo.** A repo MUST NOT keep tasks in two places. Tools enforce this:
+
+- Two declarations that name different backends are an error (`Conflicting task backend declarations`).
+- When the backend is `github-issues` or `jira`, the root `TASKS.md` MUST hold no tasks. Delete it, or keep only the `# Tasks` heading. `tasks-lint` fails otherwise. (`git-native` keeps a generated `TASKS.md` snapshot; that is allowed.)
+
+**Which to pick.** `tasks-md` is the zero-setup default for a solo or offline queue. Choose `git-native` the moment a repo has **more than one writer** — multiple contributors, or a fleet of machines each running parallel agents — so concurrent claims resolve by git ref-CAS instead of colliding on `TASKS.md` (see [Fleet coordination](#fleet-coordination)). Choose `github-issues` when the team already lives in a tracker, or when parallel agents keep conflicting on the file. Converting a file-backed queue is `tasks migrate` (dry-run by default): `--to git-native` (then `tasks fleet init`) or `--to github-issues`. Leaving git-native: `rm .tasksmd.json` plus `git update-ref -d refs/heads/tasks-claims`.
+
+### Moving a queue to GitHub issues
+
+`tasks migrate --to github-issues` creates one issue per open task:
+
+- **title** — the task title.
+- **body** — the task template: every field line and sub-item, dedented.
+- **labels** — the marker label plus `priority/P0`..`priority/P3`. Missing labels are created.
+
+It skips a task whose title matches an open issue. `--guard <command>` runs a shell command with each issue on stdin; a non-zero exit skips that issue (use it for a leak check). Dry-run by default; `--apply` creates the issues and `--json` prints the plan. Then declare `task_backend: github-issues` and delete `TASKS.md`.
 
 ### The `github-issues` backend
 
@@ -565,6 +594,21 @@ Open issues carrying the marker **label** are the queue. The mapping to the task
 | completion | closing the issue — a merged PR with `Closes #N` does this automatically |
 
 It shells out to the `gh` CLI, inheriting the user's existing auth, and requires only the `repo` token scope (no GitHub Project is required; a Project board is an optional view layer). When `gh` is unauthenticated, operations fail with an actionable error.
+
+### The `jira` backend
+
+A Jira ticket carries the same template:
+
+| Task concept | Jira representation |
+| --- | --- |
+| title | ticket **summary** |
+| priority `P0`–`P3` | Jira **priority** (`Highest`/`Blocker`/`Critical` → P0, `High` → P1, `Medium` → P2, `Low`/`Lowest` → P3) |
+| fields (ID, Hypothesis, …) | ticket **description**, as the template's field lines |
+| tags | ticket **labels** |
+| claim | ticket **assignee** |
+| completion | moving the ticket to a done status |
+
+Declare it with `task_backend: jira` and `jira_project: KEY`. tasks.md has no live Jira client yet: the CLI refuses task operations on a `jira` repo with a clear message, and `tasks sync jira` pulls tickets into a read view. The declaration still makes Jira the repo's one source, so `tasks-lint` fails if tasks remain in `TASKS.md`.
 
 ### Backend-aware commands
 

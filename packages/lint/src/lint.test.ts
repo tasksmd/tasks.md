@@ -812,3 +812,58 @@ describe("lint actionable error messages", () => {
     ).toEqual([]);
   });
 });
+
+describe("one task source per repo", () => {
+  const TASKS = "# Tasks\n\n## P1\n\n- [ ] Do a thing\n  - **ID**: do-a-thing\n";
+
+  function lintRepo(files: Record<string, string>) {
+    const dir = mkdtempSync(join(tmpdir(), "tasks-lint-source-"));
+    for (const [name, content] of Object.entries(files)) {
+      const file = join(dir, name);
+      mkdirSync(join(file, ".."), { recursive: true });
+      writeFileSync(file, content);
+    }
+    try {
+      const result = spawnSync("node", [CLI, join(dir, "TASKS.md")], { encoding: "utf-8" });
+      return { exitCode: result.status ?? 1, stderr: result.stderr };
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  }
+
+  it("passes a TASKS.md queue with no backend declaration", () => {
+    expect(lintRepo({ "TASKS.md": TASKS }).exitCode).toBe(0);
+  });
+
+  it("fails when Agentfile.yaml declares github-issues and TASKS.md has tasks", () => {
+    const r = lintRepo({ "TASKS.md": TASKS, "Agentfile.yaml": "task_backend: github-issues\n" });
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toMatch(/declares task_backend: github-issues, but TASKS.md still holds 1 task/);
+  });
+
+  it("fails when .agents/tasks.config.yaml declares jira and TASKS.md has tasks", () => {
+    const r = lintRepo({ "TASKS.md": TASKS, ".agents/tasks.config.yaml": "task_backend: jira\njira_project: PROJ\n" });
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toMatch(/task_backend: jira/);
+  });
+
+  it("passes an empty TASKS.md in a github-issues repo", () => {
+    const r = lintRepo({ "TASKS.md": "# Tasks\n", "Agentfile.yaml": "task_backend: github-issues\n" });
+    expect(r.exitCode).toBe(0);
+  });
+
+  it("fails when two declarations disagree", () => {
+    const r = lintRepo({
+      "TASKS.md": "# Tasks\n",
+      "Agentfile.yaml": "task_backend: github-issues\n",
+      ".tasksmd.json": JSON.stringify({ backend: "git-native" }),
+    });
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toMatch(/Conflicting task backend declarations/);
+  });
+
+  it("passes a git-native repo whose TASKS.md is a generated snapshot", () => {
+    const r = lintRepo({ "TASKS.md": TASKS, ".tasksmd.json": JSON.stringify({ backend: "git-native" }) });
+    expect(r.exitCode).toBe(0);
+  });
+});
