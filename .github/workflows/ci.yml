@@ -147,6 +147,8 @@ jobs:
       # a release containing the doc-filename skip in packages/lint/src/lint.ts.
       # The local `Lint examples` step in the `test` job still covers it via
       # the in-repo build, so we don't lose coverage on this PR.
+      # This repo keeps its tasks in GitHub issues (no TASKS.md), so dogfood
+      # the action on a valid example queue instead.
       - uses: ./.github/actions/lint
         with:
-          paths: "TASKS.md"
+          paths: "examples/web-app.md"

@@ -70,20 +70,15 @@ npm run build:site
 
 ## Finding something to work on
 
-Open tasks for this repo live in [`TASKS.md`](TASKS.md) — or run `tasks list` /
-`tasks pick`, which read the live queue directly. Look for a `## P0` or `## P1`
-item that isn't blocked or already claimed.
+Open tasks for this repo live in
+[GitHub issues labeled `tasks.md`](https://github.com/tasksmd/tasks.md/issues?q=is%3Aopen+label%3Atasks.md).
+Look for a `priority/P0` or `priority/P1` issue with no assignee.
 
-This repo runs the **git-native backend** (`.tasksmd.json` → `"backend":
-"git-native"`); it dogfoods the collision-free backend it recommends for
-collaborative repos. So **`TASKS.md` is a generated snapshot — never hand-edit
-it.** Claim with `tasks claim <id>` (collision-free; returns a `claimId` fencing
-token), implement, then close with `tasks complete <id>`; add work with
-`tasks create "<title>"`. The projection job regenerates `TASKS.md`. Code commits
-that touch non-markdown files carry `Task: <id>` / `Task-Claim: <claimId>`
-trailers for the claim-check gate. See [`spec.md` § Task backends](spec.md#task-backends)
-and [§ Fleet coordination](spec.md#fleet-coordination). (A repo on the default
-**file backend** instead hand-edits `TASKS.md` and claims by appending `(@you)`.)
+This repo declares `task_backend: github-issues` in `Agentfile.yaml`, so issues
+are its one source of tasks; there is no `TASKS.md`. Each issue body is the task
+template (ID, Hypothesis, Measurement, Success, Pivot, Anchor). Claim by
+assigning yourself, and close it with `Closes #<n>` in your PR. See
+[`spec.md` § Task backends](spec.md#task-backends).
 
 Tasks follow the format defined in [`spec.md`](spec.md). If you're unsure
 which priority a task should be, P2 is a safe default.

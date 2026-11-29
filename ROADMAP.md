@@ -1,8 +1,8 @@
 # Roadmap
 
-> Where tasks.md is and what's next. See [`VISION.md`](VISION.md) for the strategic frame and [`TASKS.md`](TASKS.md) for the active work queue.
+> Where tasks.md is and what's next. See [`VISION.md`](VISION.md) for the strategic frame and [GitHub issues labeled `tasks.md`](https://github.com/tasksmd/tasks.md/issues?q=is%3Aopen+label%3Atasks.md) for the active work queue.
 
-This file is the root-level milestone summary that the `load-project-context` rule expects. Detailed work is tracked in [`TASKS.md`](TASKS.md); user-facing capabilities are documented in [`docs/user-stories/`](docs/user-stories/).
+This file is the root-level milestone summary that the `load-project-context` rule expects. Detailed work is tracked in [GitHub issues](https://github.com/tasksmd/tasks.md/issues?q=is%3Aopen+label%3Atasks.md); user-facing capabilities are documented in [`docs/user-stories/`](docs/user-stories/).
 
 ## Capability tracker
 

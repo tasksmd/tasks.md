@@ -95,25 +95,17 @@ appropriate source repo.
 
 ## Task Queue Policy
 
-This repo runs the **git-native backend** (`.tasksmd.json` declares
-`"backend": "git-native"`) — it dogfoods the collision-free backend it recommends
-for collaborative repos (VISION G8). So **`TASKS.md` here is a generated snapshot,
-not the source of truth** — never hand-edit it. Task state lives in the
-`tasks-claims` git ref; you mutate it through the `tasks` CLI (or the `tasks-mcp`
-tools), and the projection job regenerates `TASKS.md`. The backend-aware snippet
-at the end of this section is what consumers copy; see also
-[`spec.md` § Task backends](spec.md#task-backends) and
-[§ Fleet coordination](spec.md#fleet-coordination).
+This repo keeps its tasks in **GitHub issues**: `Agentfile.yaml` declares
+`task_backend: github-issues`, so issues are the one source of tasks. There is
+no `TASKS.md`; `npm run lint` fails if one with tasks appears. (It ran on the
+git-native backend until 2026-11-29; the `tasks-claims` ref is kept as history.)
 
-- Read `TASKS.md` (or `tasks list` / `tasks pick`) for available work. Treat
-  `tasks list` as authoritative — `TASKS.md` on disk may lag the log between
-  projection runs. **Repo policy** (the queue is tech-lead-curated): pick in
-  priority order, focus on hardening user stories and simplifying CLI features,
-  and do **not** roam beyond the `tasks.md` repo. (This lived in a `<!-- policy -->`
-  comment under the file backend; on git-native it lives here, since `TASKS.md`
-  is generated.)
-- **Claim before working:** `tasks claim <id>` — it returns a `claimId` fencing
-  token and is collision-free; a lost race exits nonzero, so pick another task.
+- Find work with `gh issue list --label tasks.md --state open`. **Repo policy**
+  (the queue is tech-lead-curated): pick in priority order (`priority/P0` first),
+  focus on hardening user stories and simplifying CLI features, and do **not**
+  roam beyond the `tasks.md` repo.
+- **Claim before working:** `gh issue edit <n> --add-assignee @me`. An issue
+  that already has an assignee is taken; pick another.
 - For non-trivial tasks, write a plan to `docs/plans/<task-id>.md` by copying
   `docs/templates/plan-template.md`, then validate it with a reviewer subagent
   (`reviewer` profile, fallback chain `qa-engineer` → `researcher`). Read
@@ -125,31 +117,17 @@ at the end of this section is what consumers copy; see also
   (`**Verdict**: approved`) before any implementation commit lands. Trivial
   tasks — single file under 30 minutes with an obvious fix — skip the plan
   step. See `commands/next-task.md` § "Plan and validate" for the full rules.
-- **Pre-register every task.** `npm run lint` runs the rule-#9 lint with
-  `--require-prereg`, so each task body needs five nested list lines:
-  `- **Hypothesis**:`, `- **Measurement**:`, `- **Success**:`, `- **Pivot**:`,
-  `- **Anchor**:`. Put them on their own lines at the end of the body you pass to
-  `tasks create --body` or `tasks update <id> --body`. The snapshot job warns
-  when a task lacks them; fix it with `tasks update` before the next refresh.
-  The lint also warns when the Measurement has no command in backticks, the
-  Pivot repeats the Success threshold, or the Anchor names no year, URL, or DOI.
-- **Complete via the CLI**, never by editing `TASKS.md`: `tasks complete <id>`
-  appends a `completed` event and the projection refreshes the snapshot. Add a
-  task with `tasks create "<title>"`, release one with `tasks unclaim <id>`.
-  History lives in the `tasks-claims` log + git.
+- **Pre-register every task.** Each issue body is the task template and needs
+  five lines: `- **Hypothesis**:`, `- **Measurement**:`, `- **Success**:`,
+  `- **Pivot**:`, `- **Anchor**:`. File with
+  `gh issue create --label tasks.md --label priority/P2 --title "…" --body "…"`.
+- **Complete by merging** a PR whose body says `Closes #<n>`. Close an issue
+  you drop with a comment that says why.
 - If a task requires public writes, external purchases, publishing, or another
-  blocked action, mark it blocked (`tasks update <id> --blocked "<reason>"`)
-  instead of attempting it — a blocked task is skipped by `tasks next` and
-  rejected by `tasks claim`.
-- Code commits that change non-markdown files should carry `Task: <id>` and
-  `Task-Claim: <claimId>` trailers — the path-scoped claim-check gate
-  (`.github/workflows/tasks-claim-check.yml`) requires them on protected branches.
+  blocked action, label it `blocked` and say why in a comment instead of
+  attempting it.
 - Commit only scoped files or hunks. Never use `git add -A`, `git add .`,
   `git reset --hard`, `git checkout --`, or `git clean -fd` in a multi-agent
   worktree.
-- The `tasks-claims` ref is local until pushed: a one-time
-  `git push origin refs/heads/tasks-claims` (operator action) makes the queue
-  live for CI's projection job and other contributors.
-
 The backend-aware snippet that other repos copy, and the known downstream
 drift, live in [docs/task-policy-snippet.md](docs/task-policy-snippet.md).
