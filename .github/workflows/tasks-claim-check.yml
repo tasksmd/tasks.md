@@ -39,6 +39,12 @@ jobs:
           npm_config_registry: https://registry.npmjs.org
         run: |
           base="origin/${{ github.base_ref }}"
+          # Read the backend from the BASE branch (trusted), never the PR head.
+          # Under github-issues a claim is an issue assignee, not a tasks-claims event.
+          if git show "$base:Agentfile.yaml" 2>/dev/null | grep -qE '^task_backend:[[:space:]]*github-issues'; then
+            echo "base declares task_backend: github-issues; claims are issue assignees — skipping claim check"
+            exit 0
+          fi
           paths=$(git diff --name-only "$base...HEAD")
           [ -z "$paths" ] && { echo "no changes"; exit 0; }
           # The pull_request HEAD is the auto-merge commit (no trailers), so scan

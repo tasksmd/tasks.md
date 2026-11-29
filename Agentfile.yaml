@@ -1,6 +1,10 @@
 # Agentfile — tasks.md project agent configuration
 # Run `agentbrew sync` to deploy to all agents.
 
+# One source of tasks: GitHub issues (label tasks.md + priority/P*).
+task_backend: github-issues
+repo: tasksmd/tasks.md
+
 mcp:
   - context7
   - tasks-mcp
