@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "event_id": "evt-2f630cb6-860e-4a7d-9b0e-cacc1ca0fef1",
+  "task_id": "move-this-repo-s-task-queue-to-github-issues",
+  "event_type": "created",
+  "actor_id": "claude-one-source",
+  "instance_id": "tasks-md-cli",
+  "created_at": "2026-11-29T18:14:43.751Z",
+  "parent_event_ids": [],
+  "payload": {
+    "title": "Move this repo's task queue to GitHub issues",
+    "priority": "P1",
+    "tags": [],
+    "body": "Switch tasks.md from git-native to task_backend: github-issues, migrate open tasks to issues, delete TASKS.md and the snapshot workflow.\n- **Hypothesis**: one source in GitHub issues ends queue conflicts between parallel sessions here; TASKS.md commits drop to 0.\n- **Measurement**: `git log --since=30.days --oneline -- TASKS.md | wc -l`\n- **Success**: 0 commits to TASKS.md in 30 days after the switch.\n- **Pivot**: more than 2 in 30 days means the lint guard is not enough; add a pre-commit block.\n- **Anchor**: Fowler 2006, Continuous Integration."
+  }
+}
