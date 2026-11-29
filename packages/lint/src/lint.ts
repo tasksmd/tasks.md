@@ -1,6 +1,12 @@
-import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { parseTasksContent, type Task } from "@tasks-md/parser";
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, realpathSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import {
+  EXTERNAL_BACKENDS,
+  findGitRoot,
+  parseTasksContent,
+  resolveDeclaredBackend,
+  type Task,
+} from "@tasks-md/parser";
 
 export {
   parseRule9Blocks,
@@ -36,6 +42,34 @@ function findMetadataLine(task: Task, pattern: RegExp): number {
   return offset >= 0 ? task.startLine + offset : task.startLine;
 }
 
+/**
+ * One source of tasks per repo. Checks the repo-root `TASKS.md` against the
+ * repo's backend declarations (Agentfile.yaml `task_backend:`,
+ * `.agents/tasks.config.yaml`, `.tasksmd.json`). Returns error messages:
+ * declarations that disagree, or a `github-issues`/`jira` repo whose
+ * `TASKS.md` still holds tasks. Nested files (examples, fixtures) are skipped.
+ */
+export function checkTaskSource(filePath: string, content: string): string[] {
+  if (basename(filePath) !== "TASKS.md") return [];
+  const dir = realpathSync(dirname(resolve(filePath)));
+  const root = realpathSync(findGitRoot(dir));
+  if (root !== dir) return [];
+  let backend: string;
+  let source: string;
+  try {
+    ({ backend, source } = resolveDeclaredBackend(root));
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
+  if (!(EXTERNAL_BACKENDS as readonly string[]).includes(backend)) return [];
+  const count = parseTasksContent(content, filePath).length;
+  if (count === 0) return [];
+  return [
+    `${source} declares task_backend: ${backend}, but TASKS.md still holds ${count} task(s). ` +
+      `A repo has one source of tasks: move them to ${backend} (tasks migrate --to ${backend}) and delete TASKS.md, or change the declaration.`,
+  ];
+}
+
 export function lintFiles(filePaths: string[], fixMode: boolean): LintResult {
   let errors = 0;
   let fixed = 0;
@@ -59,6 +93,9 @@ export function lintFiles(filePaths: string[], fixMode: boolean): LintResult {
     }
 
     filesChecked++;
+    for (const message of checkTaskSource(filePath, content)) {
+      reportError(filePath, 1, message);
+    }
     const lines = content.split("\n");
     const linesToRemove = new Set<number>();
     let semanticContent = content;

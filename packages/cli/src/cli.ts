@@ -18,6 +18,7 @@ import { generateCommands } from "./commands/generate-commands.js";
 import { installCommands, installPreCommitHook, knownAgentNames } from "./commands/install.js";
 import { startWatching } from "./commands/watch.js";
 import { runMigrate } from "./commands/migrate.js";
+import { runMigrateToIssues } from "./commands/migrate-issues.js";
 import { checkWorkPush } from "./backend/git-native.js";
 import {
   listWorkspaces,
@@ -371,7 +372,7 @@ program
   .description("Pick the best task to work on next")
   .option("--tags <tags>", "Filter by tags (comma-separated)")
   .option("--json", "Output as JSON for scripting")
-  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native")
+  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native | jira")
   .option("--workspace <path|name>", "Pick within one workspace (path or config name)")
   .option("--workspaces <p1,p2,...>", "Pick across a comma-separated list of workspaces")
   .option("--workspace-name <name>", "Pick within a configured workspace by name")
@@ -496,7 +497,7 @@ program
   .option("--unclaimed", "Only show unclaimed tasks")
   .option("--unblocked", "Only show unblocked tasks")
   .option("--json", "Output as JSON instead of tab-separated")
-  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native")
+  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native | jira")
   .action(async (opts: { priority?: string; tag?: string; unclaimed?: boolean; unblocked?: boolean; json?: boolean; backend?: string }) => {
     if (opts.priority !== undefined) {
       const priority = opts.priority.toUpperCase();
@@ -704,7 +705,7 @@ program
   .command("create")
   .description("File a new task in the active backend")
   .argument("<title>", "Task title")
-  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native")
+  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native | jira")
   .option("--as <actor>", "Actor identity (defaults to $TASKS_ACTOR)")
   .option("--priority <p>", "Priority: P0 | P1 | P2 | P3", "P2")
   .option("--body <text>", "Task body / details")
@@ -746,7 +747,7 @@ program
   .command("update")
   .description("Update a task's fields in the active backend")
   .argument("<id>", "Task id (issue number for github-issues)")
-  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native")
+  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native | jira")
   .option("--as <actor>", "Actor identity (defaults to $TASKS_ACTOR)")
   .option("--title <text>", "New title")
   .option("--priority <p>", "New priority: P0 | P1 | P2 | P3")
@@ -788,7 +789,7 @@ program
   .command("claim")
   .description("Claim a task (assign it to you)")
   .argument("<id>", "Task id (issue number for github-issues)")
-  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native")
+  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native | jira")
   .option("--as <actor>", "Actor identity (defaults to $TASKS_ACTOR)")
   .option("--json", "Emit the claim result as JSON")
   .action(async (id: string, opts: BackendOpts) => {
@@ -806,7 +807,7 @@ program
   .command("unclaim")
   .description("Release a claimed task back to the queue")
   .argument("<id>", "Task id (issue number for github-issues)")
-  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native")
+  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native | jira")
   .option("--as <actor>", "Actor identity (defaults to $TASKS_ACTOR)")
   .option("--claim <token>", "Fencing token from `tasks claim` — rejects a stale/foreign token")
   .option("--json", "Emit the operation result as JSON")
@@ -819,7 +820,7 @@ program
   .command("complete")
   .description("Complete a task (close the issue / remove the TASKS.md block)")
   .argument("<id>", "Task id (issue number for github-issues)")
-  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native")
+  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native | jira")
   .option("--as <actor>", "Actor identity (defaults to $TASKS_ACTOR)")
   .option("--claim <token>", "Fencing token from `tasks claim` — rejects a stale/foreign token")
   .option("--json", "Emit the operation result as JSON")
@@ -832,7 +833,7 @@ program
   .command("cancel")
   .description("Cancel a task without completing the work")
   .argument("<id>", "Task id (issue number for github-issues)")
-  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native")
+  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native | jira")
   .option("--as <actor>", "Actor identity (defaults to $TASKS_ACTOR)")
   .option("--claim <token>", "Fencing token from `tasks claim` — rejects a stale/foreign token")
   .option("--json", "Emit the operation result as JSON")
@@ -845,7 +846,7 @@ program
   .command("heartbeat")
   .description("Renew your lease on a claimed task so it is not reclaimed")
   .argument("<id>", "Task id (issue number for github-issues)")
-  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native")
+  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native | jira")
   .option("--as <actor>", "Actor identity (defaults to $TASKS_ACTOR)")
   .option("--claim <token>", "Fencing token from `tasks claim` — rejects a stolen lease")
   .option("--json", "Emit the operation result as JSON")
@@ -869,7 +870,7 @@ program
 program
   .command("render")
   .description("Render the human-readable TASKS.md snapshot from the active backend")
-  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native")
+  .option("--backend <kind>", "Override backend: tasks-md | github-issues | git-native | jira")
   .option("--json", "Emit the render result as JSON")
   .action(async (opts: BackendOpts) => {
     const result = await getBackend(process.cwd(), opts.backend).render();
@@ -885,9 +886,26 @@ program
 
 program
   .command("migrate")
-  .description("Migrate the file-backend TASKS.md into a git-native event log")
-  .option("--apply", "Write the events + .tasksmd.json (default is a dry-run)")
-  .action((opts: { apply?: boolean }) => {
+  .description("Move the TASKS.md queue to another backend: git-native (default) or github-issues")
+  .option("--to <backend>", "Target backend: git-native | github-issues", "git-native")
+  .option("--apply", "Write the change (default is a dry-run)")
+  .option("--repo <owner/repo>", "github-issues: target repo (default: current repo)")
+  .option("--label <name>", "github-issues: marker label", "tasks.md")
+  .option("--guard <command>", "github-issues: shell command that gets each issue on stdin; non-zero exit skips it")
+  .option("--json", "github-issues: print the plan as JSON")
+  .action(async (opts: { to: string; apply?: boolean; repo?: string; label?: string; guard?: string; json?: boolean }) => {
+    if (opts.to === "github-issues") {
+      const result = await runMigrateToIssues(process.cwd(), opts);
+      if (opts.json) console.log(JSON.stringify(result, null, 2));
+      else for (const line of result.lines) console.log(line);
+      if (result.blocked > 0) process.exitCode = 1;
+      return;
+    }
+    if (opts.to !== "git-native") {
+      console.error(`Unknown migration target "${opts.to}". Use git-native or github-issues.`);
+      process.exitCode = 2;
+      return;
+    }
     const result = runMigrate(process.cwd(), { apply: opts.apply });
     for (const line of result.lines) console.log(line);
   });

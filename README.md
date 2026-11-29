@@ -12,6 +12,8 @@ A lightweight spec for AI agent task queues — the companion to [AGENTS.md](htt
 
 AGENTS.md tells agents *how* to work. TASKS.md tells them *what* to work on.
 
+The product is the **task template**: a title, a priority, and fields such as `ID`, `Hypothesis`, `Measurement`, `Success`, `Pivot`, and `Anchor`. It lives in a `TASKS.md` file by default, or in GitHub issues or Jira. Each repo has exactly one source of tasks.
+
 **Who it is for:** developers and teams who let AI coding agents pick up work from a queue in the repo, alone or as a fleet.
 **Documentation:** the [documentation map](docs/README.md) lists every doc by question. Contributors and coding agents: read [`AGENTS.md`](AGENTS.md) first.
 
@@ -38,6 +40,7 @@ npx -y @tasks-md/cli init --install && npx -y @tasks-md/cli doctor
 
 - **Keep a backlog for your coding agent** — write ideas down as they come; the agent picks the next one with `/next-task`.
 - **Run a fleet of agents on one queue** — the git-native backend lets many agents claim tasks without taking the same one twice.
+- **Keep tasks in GitHub issues instead of a file** — declare `task_backend: github-issues` in `Agentfile.yaml`; `tasks migrate --to github-issues` moves the queue, and the linter stops a second source from coming back.
 - **Pull work in from an issue tracker** — `tasks sync github|jira|linear` turns issues into queue tasks.
 - **Check a queue in CI** — the linter and GitHub Action catch broken queues on every push.
 - **One queue across many repos** — workspaces let an agent pick the best task across all of them.
@@ -301,13 +304,14 @@ See the [full specification](spec.md) for all rules and edge cases.
 
 ## Backends
 
-`TASKS.md` (local markdown) is the default, zero-infra backend. The same spec / parser / CLI / MCP surface can target another **backend** — switching is configuration in `.tasksmd.json`, never a migration ([`spec.md` § Task backends](spec.md#task-backends)):
+`TASKS.md` (local markdown) is the default, zero-infra backend. The same task template, parser, CLI, and MCP surface can target another **backend**. A repo declares exactly one: `task_backend:` in `Agentfile.yaml` (or `.agents/tasks.config.yaml`, or `backend` in `.tasksmd.json`). Two declarations that disagree, or tasks left in `TASKS.md` under an issue backend, fail `tasks-lint` ([`spec.md` § Task backends](spec.md#task-backends)):
 
 | Backend | Capability | Use it when |
 |---|---|---|
 | **File** (`tasks-md`, default) | spec-compatible, offline, **human-editable** `TASKS.md`, best-effort claims | solo or offline — the zero-setup default |
 | **Git-native** (recommended for shared repos) | spec-compatible, **collision-free** claims via git ref compare-and-swap; `TASKS.md` becomes a generated snapshot | **more than one writer**: a multi-contributor project, or a fleet of machines each running parallel agents on one queue ([Fleet coordination](spec.md#fleet-coordination)). Run `tasks fleet init` |
-| **GitHub Issues** | spec-compatible, infra-required (a tracker) | a team already living in GitHub Issues |
+| **GitHub Issues** | spec-compatible, infra-required (a tracker); the template is the issue body, priority is a `priority/P*` label | a team already living in GitHub Issues, or parallel agents that keep conflicting on one file. Move a queue with `tasks migrate --to github-issues` |
+| **Jira** | template mapping and declaration only (no live client yet); `tasks sync jira` reads tickets | a team whose work lives in Jira |
 | **Atomic queue / MCP broker** | server-backed | only where that infra already exists |
 
 "Collision-free" means no two agents ever hold the same task at once — not a globally reproducible race winner; only the *fold of the log* is reproducible. Move an existing file queue to git-native with the **`/migrate` command** (or `tasks migrate --apply` then `tasks fleet init`) — it imports your current `TASKS.md` into the log first, so no task is lost. The portable layer is the spec; the coordination is borrowed. **This repo runs git-native to dogfood it** (G8) — its own `TASKS.md` is a generated snapshot, produced by the very `/migrate` path you'd run.

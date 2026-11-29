@@ -96,6 +96,7 @@ Full policy: [docs/editing-rules.md](docs/editing-rules.md#task-queue-policy).
 - Event logs are content-free (`docs/observability.md`). Tests run with `TASKS_EVENTS=0` (root `vitest.config.mjs`); keep `packages/cli/src/events.ts` and `packages/mcp/src/events.ts` identical.
 - Every CLI command logs a `cli` run event. Story metrics filter `component != "cli"`. Telemetry tests use fake endpoints; never read or print a PostHog key. README `## Proof` is generated: `node scripts/proof.mjs record && node scripts/proof.mjs readme`.
 - E2E tests in `tests/e2e/` bind a local HTTP server (the Jira fake). In the agent sandbox that fails with `listen EPERM`; run `npm run e2e` outside it.
+- The backend is read from `Agentfile.yaml` `task_backend:`, `.agents/tasks.config.yaml`, and `.tasksmd.json` (`packages/parser/src/backend-declaration.ts`). Keep them in agreement; lint fails otherwise.
 - `.agents/requirements.yaml` maps each agentbrew new-project area to the file that meets it. Change a mapped file, keep the map true.
 - Inside this repo, `npx @tasks-md/cli` resolves the unbuilt local package. Run `npm run build`, then `node packages/cli/dist/cli.js`.
 - The CI `commands-drift` job fails if you edit a generated command variant by hand.
