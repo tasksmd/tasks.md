@@ -10,8 +10,8 @@ export interface BackendConfig {
   label: string;
   /** Jira project key for jira. */
   jiraProject?: string;
-  /** File that declared the backend, or "default". */
-  source: string;
+  /** File that declared the backend, "--backend", or "default". */
+  source?: string;
 }
 
 const DEFAULT_LABEL = "tasks.md";
