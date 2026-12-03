@@ -1,7 +1,7 @@
 ---
 schema: vision-v1
-version: 4
-last_reviewed: 2026-10-16
+version: 5
+last_reviewed: 2026-12-03
 goals:
   - id: G1
     name: Spec first, packages second
@@ -20,7 +20,7 @@ goals:
     description: A local markdown TASKS.md is the default, zero-infra backend and the reference implementation. The same spec / parser / CLI / MCP surface MAY target another backend — GitHub Issues, an atomic queue, a git-native queue, or an MCP broker — as an explicit opt-in. Backends are adapters behind one surface; this is the mechanism by which coordination is delegated (G6) and the fleet is served (G7).
   - id: G6
     name: Thinnest layer that solves the goal
-    description: tasks.md owns ONLY the portable semantic layer — the format, priority, tags, blocked-by, removable-not-toggleable completion, and the /next-task workflow. Everything the ecosystem already solves — atomic dequeue, locking, leases, scheduling, merge serialization — is delegated to a backend (G5), never reimplemented. The default is GET (adopt an existing tool) over BUILD; bespoke distributed-systems code must first prove no backend is adaptable. This principle is the reason G1 and G5 hold.
+    description: tasks.md owns ONLY the portable semantic layer — the format, priority, tags, blocked-by, removable-not-toggleable completion, and the /next-task workflow. Everything else is a wrapper on top of the best existing tool that fits — atomic dequeue, locking, leases, scheduling, merge serialization, issue tracking — delegated to a backend (G5), never rebuilt. For each capability we name the tool we wrap, delegate to it, and add only what it lacks. We re-check each choice every quarter, or sooner when a stronger tool appears; when a better tool fits, we switch to it and delete our copy. Code that duplicates a wrapped tool is a defect. The default is GET (adopt an existing tool) over BUILD; bespoke distributed-systems code must first prove no backend is adaptable. This principle is the reason G1 and G5 hold.
   - id: G7
     name: Fleet coordination is the primary use case
     description: The flagship reason to adopt tasks.md is to run a TEAM of machines — each running a PARALLEL fleet of agents — against one queue with zero duplicate successful claims and deterministic selection for a known state snapshot. tasks.md supplies the agent-readable layer and delegates the collision-free, two-tier coordination to a backend (G5/G6) — git-native by default, because agents are file-native (see Core beliefs); a server-backed queue is offered only where that infra already exists. The two-tier machine fleet is the extreme; the everyday case is any MULTI-CONTRIBUTOR repo where two writers (human or agent) would otherwise collide on TASKS.md — git-native serves both with the same mechanism. The solo case (one agent, one file) is the zero-setup default; the collaborative and fleet cases are what the design must never break.
@@ -92,6 +92,8 @@ A `TASKS.md` that everyone hand-edits can't promise that: two agents editing the
 | The cross-agent `/next-task` workflow, parser, and linter | Scheduling, locking, multi-machine transport |
 
 The format you read and write is identical no matter which backend is underneath. **The standard is portable; the coordination is borrowed.**
+
+**We are always a wrapper on the best tool that fits.** For each capability we name the tool we wrap, delegate to it, and add only what it lacks. We re-check each choice every quarter, or sooner when a stronger tool appears. When a better tool fits, we switch to it and delete our copy. Code that duplicates a wrapped tool is a defect.
 
 ## Backends: one file, several engines
 
