@@ -1,7 +1,7 @@
 # Recurring work
 
 Work that comes back on a schedule. Each row names the command and what to
-do with its output. This is a quiet repo, so the cadence is monthly.
+do with its output. This is a quiet repo, so the cadence is monthly. For the cost of optional queue operations, see the [feature guide](docs/feature-guide.md).
 
 | Cadence | Work | Command | What to do with the output |
 |---|---|---|---|

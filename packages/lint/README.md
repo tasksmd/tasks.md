@@ -126,6 +126,7 @@ Grandfathered blocks still surface in the count so the operator can see remainin
 
 ## See also
 
+- [Feature guide](../../docs/feature-guide.md) — compare benefits and attention costs.
 - [Specification](../../spec.md) — the canonical TASKS.md format
 - [Root README](../../README.md) — project overview and quick start
 - [`@tasks-md/cli`](../cli/) — `tasks watch --fix` reuses this lint backend

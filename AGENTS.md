@@ -9,7 +9,7 @@ canonical repo is `github.com/tasksmd/tasks.md`, branch `main`. It is public.
 
 Read this file first. Then open only the doc that the routing table names. Do
 not read `README.md` end to end; it is the user landing page. `CLAUDE.md` is a
-symlink to this file. The docs map is [`docs/README.md`](docs/README.md).
+symlink to this file. The docs map is [`docs/README.md`](docs/README.md). Compare user benefits and attention costs in the [feature guide](docs/feature-guide.md).
 
 ## Commands
 

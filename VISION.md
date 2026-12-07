@@ -45,7 +45,7 @@ non_goals:
 
 ## The one job
 
-Every AI coding agent starts a session with the same question: **"What should I work on?"** `tasks.md` answers it with one file at the repo root — `TASKS.md` — that every agent (Claude Code, Cursor, Codex, Gemini CLI, and 30+ others) can read, claim from, and update through one shared format:
+Every AI coding agent starts a session with the same question: **"What should I work on?"** `tasks.md` answers it with a prioritized task template. In a file-backed repo, people and agents read the queue from `TASKS.md`:
 
 ```markdown
 # Tasks
@@ -79,7 +79,7 @@ One developer with one agent is the easy case — a single file, zero setup. The
 
 One rule must never break: **no two agents ever hold the same task.** And selection must be predictable — given the same queue, agents pick the same next task by priority, not by luck.
 
-A `TASKS.md` that everyone hand-edits can't promise that: two agents editing the file collide, and a claim isn't visible until it's pushed. So the moment a repo has more than one writer, `tasks.md` swaps the *storage* underneath for a collision-free one — **without changing the file you read**.
+A `TASKS.md` that everyone hand-edits can't promise that: two agents editing the file collide, and a claim isn't visible until it's pushed. Choose Git-native if writers need atomic claims. GitHub Issues is an option for teams that already coordinate work there.
 
 ## How it works: a thin standard + borrowed coordination
 
@@ -91,24 +91,22 @@ A `TASKS.md` that everyone hand-edits can't promise that: two agents editing the
 | Completion = removal (history lives in git) | Leases, crash recovery, fencing tokens |
 | The cross-agent `/next-task` workflow, parser, and linter | Scheduling, locking, multi-machine transport |
 
-The format you read and write is identical no matter which backend is underneath. **The standard is portable; the coordination is borrowed.**
+The same task template can live in a Markdown file or in issue bodies. Each repo chooses one source and uses the supported operations for that backend.
 
-## Backends: one file, several engines
+## Backends
 
-Switching backends is a one-line config change (`.tasksmd.json`), never a migration — the same `TASKS.md`, parser, CLI, and MCP work against all of them:
+| Backend | Use it when |
+|---|---|
+| **File** (default) | You want a local, editable queue and best-effort claims. |
+| **Git-native** | Concurrent writers need atomic claims, leases, and recovery through Git. |
+| **GitHub Issues** | Your team already works from issues and assignments. |
+| **Jira declaration** | Your project uses Jira and supplies its own live operations. The CLI can import Jira tickets. |
 
-| Backend | What it is | Use it when |
-|---|---|---|
-| **File** (default) | a git-synced `TASKS.md` you hand-edit; `(@agent)` claims are best-effort | solo or offline — zero setup |
-| **Git-native** (recommended once you have ≥ 2 writers) | claims are **collision-free** via git's atomic compare-and-swap; `TASKS.md` becomes a generated snapshot agents never hand-edit, so it never merge-conflicts. No server, no sidecar — just the repo | a multi-contributor project, or a fleet of machines × agents |
-| **GitHub Issues** | issues are the queue (labels = priority, assignee = claim) | a team already living in a tracker |
-| **Atomic queue / MCP broker** | a Postgres queue or an MCP server serializes claims | only where that infra already exists |
+The [feature guide](docs/feature-guide.md#choose-one-queue-source-per-repo) explains setup and recurring costs. The [conformance suite](packages/conformance/README.md) tests backend capabilities.
 
-Building a bespoke coordinator is the last resort — only if no existing backend fits. For the git-native path, `tasks.md` ships just the spec, a runnable **conformance suite** that keeps any backend honest, and a thin reference adapter; heavier engines are added only if real contention ever demands them.
+## This repo's queue
 
-## We eat our own dog food
-
-This repo runs on the **git-native** backend it recommends — its own `TASKS.md` is a generated snapshot, and the one-command `/migrate` path that converted it is the exact path any consumer runs. A backend the maintainers won't trust on their own multi-contributor repo isn't one worth recommending as the default. (The file backend stays the zero-setup default for solo repos — dogfooding raises the bar for shared repos, it doesn't retire the simple path.)
+This repo declares GitHub Issues as its sole task source in [Agentfile.yaml](Agentfile.yaml). Its previous Git-native deployment remains a [recorded decision](docs/decisions/0003-dogfood-git-native.md). The Git-native backend and its migration path remain available to consumers.
 
 ## Where it fits with AGENTS.md
 
@@ -133,7 +131,7 @@ AGENTS.md sets the rules of the repo; TASKS.md lists the work; per-agent files (
 - **Agents are file-native.** Agents already read, write, grep, and `git` files all day — so a queue that lives in files + git is one they can actually see and reason about. That's why the collision-free path is git-native, not a server.
 - **Tickets are prompts.** ([why](https://dheer.co/tickets-are-prompts/)) A task states the outcome a human wants; the agent works out the how.
 - **Done means gone.** Completed tasks are removed, not checked off — history lives in git. Removal forces decisions; checkboxes accumulate noise.
-- **No lock-in.** Same file for every agent, same surface for every backend. Switching either takes no migration.
+- **Portable task template.** Keep task fields when you move between supported sources. Use the migration workflow for a storage change.
 
 ## How we measure success
 

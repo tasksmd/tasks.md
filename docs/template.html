@@ -25,6 +25,7 @@
         <div class="cta">
           <a href="#quickstart" class="key key--primary">Quick start</a>
           <a href="https://github.com/tasksmd/tasks.md" class="key">View on GitHub</a>
+          <a href="https://github.com/tasksmd/tasks.md/blob/main/docs/feature-guide.md">Compare features</a>
         </div>
       </div>
       <dl class="pair" aria-label="AGENTS.md and TASKS.md">
@@ -236,7 +237,7 @@ Add more tasks             →     ...keeps draining the queue</code></pre>
         </div>
         <div class="faq-item">
           <h3>Can I use TASKS.md alongside Jira / GitHub Issues?</h3>
-          <p>Absolutely, that’s the expected setup for teams. The issue tracker is your source of truth for product work. When you pick up an issue, break it into implementation steps in TASKS.md and let the agent execute them.</p>
+          <p>Choose one active queue source per repo. Use issue bodies for a GitHub Issues queue. In file mode, you can import upstream GitHub, Jira, or Linear work into the Markdown queue.</p>
         </div>
         <div class="faq-item">
           <h3>Why not TODO.md?</h3>
@@ -248,7 +249,7 @@ Add more tasks             →     ...keeps draining the queue</code></pre>
         </div>
         <div class="faq-item">
           <h3>Won’t deleting tasks cause merge conflicts?</h3>
-          <p>Each agent claims a unique task (different line). Git auto-merges deletions on non-adjacent lines. Conflicts are rare and trivial.</p>
+          <p>File claims are best-effort. Git can merge many edits to separate lines, but overlapping edits still conflict. Git-native offers atomic claims for workers sharing a busy queue.</p>
         </div>
         <div class="faq-item">
           <h3>How detailed should my tasks be?</h3>
@@ -290,10 +291,11 @@ Add more tasks             →     ...keeps draining the queue</code></pre>
       <p class="wordmark">TASKS.md</p>
       <ul class="footer-links">
         <li><a href="https://github.com/tasksmd/tasks.md">GitHub</a></li>
+        <li><a href="https://github.com/tasksmd/tasks.md/blob/main/docs/feature-guide.md">Feature guide</a></li>
         <li><a href="https://github.com/tasksmd/tasks.md/blob/main/spec.md">Spec</a></li>
         <li><a href="https://github.com/tasksmd/tasks.md/tree/main/examples">Examples</a></li>
-        <li><a href="https://github.com/tasksmd/tasks.md/tree/main/mcp">MCP Server</a></li>
-        <li><a href="https://github.com/tasksmd/tasks.md/tree/main/lint">Linter</a></li>
+        <li><a href="https://github.com/tasksmd/tasks.md/tree/main/packages/mcp">MCP Server</a></li>
+        <li><a href="https://github.com/tasksmd/tasks.md/tree/main/packages/lint">Linter</a></li>
         <li><a href="blog/why-your-ai-agent-needs-a-backlog.md">Blog</a></li>
       </ul>
       <p class="muted">MIT License</p>

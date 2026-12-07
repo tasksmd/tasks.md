@@ -2,6 +2,12 @@
 
 Ready-made commands for popular AI coding agents. Copy the files into your project and commit them so your whole team gets the commands.
 
+Compare commands by user benefit and attention in the [feature guide](../docs/feature-guide.md).
+
+## `/setup`
+
+Scaffold the file queue and task instructions, install agent commands, and verify setup. See the [install guide](../INSTALL.md) and [canonical setup steps](setup.md).
+
 ## `/next-task`
 
 The full TASKS.md workflow: find → pick (or target an exact task ID) → claim → work → remove → loop. It also recognizes the standard `standing-audit-gap-loop` task for audit-only queue filling and honors active `/ship-it` mode for post-task delivery.

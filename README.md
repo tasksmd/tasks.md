@@ -51,6 +51,8 @@ If tasks.md saves you time, you can [sponsor its author on GitHub](https://githu
 
 ## Features
 
+[Compare features by usefulness and attention](docs/feature-guide.md).
+
 - **One Markdown file** any agent or human reads and writes — no accounts, no API, no server, works offline.
 - **In your editor, in git** — add a task without leaving your IDE; every change is version-controlled next to the code.
 - **Agent-native** — LLMs parse Markdown directly, and the [`/next-task`](#the-next-task-command) command turns the queue into an autonomous work loop.
@@ -304,7 +306,7 @@ See the [full specification](spec.md) for all rules and edge cases.
 
 ## Backends
 
-`TASKS.md` (local markdown) is the default, zero-infra backend. The same task template, parser, CLI, and MCP surface can target another **backend**. A repo declares exactly one: `task_backend:` in `Agentfile.yaml` (or `.agents/tasks.config.yaml`, or `backend` in `.tasksmd.json`). Two declarations that disagree, or tasks left in `TASKS.md` under an issue backend, fail `tasks-lint` ([`spec.md` § Task backends](spec.md#task-backends)):
+`TASKS.md` (local markdown) is the default, zero-infra backend. The task template can live in another **backend**. Operations and filters vary by backend and tool. A repo declares exactly one: `task_backend:` in `Agentfile.yaml` (or `.agents/tasks.config.yaml`, or `backend` in `.tasksmd.json`). Two declarations that disagree, or tasks left in `TASKS.md` under an issue backend, fail `tasks-lint` ([`spec.md` § Task backends](spec.md#task-backends)):
 
 | Backend | Capability | Use it when |
 |---|---|---|
@@ -312,7 +314,6 @@ See the [full specification](spec.md) for all rules and edge cases.
 | **Git-native** (recommended for shared repos) | spec-compatible, **collision-free** claims via git ref compare-and-swap; `TASKS.md` becomes a generated snapshot | **more than one writer**: a multi-contributor project, or a fleet of machines each running parallel agents on one queue ([Fleet coordination](spec.md#fleet-coordination)). Run `tasks fleet init` |
 | **GitHub Issues** | spec-compatible, infra-required (a tracker); the template is the issue body, priority is a `priority/P*` label | a team already living in GitHub Issues, or parallel agents that keep conflicting on one file. Move a queue with `tasks migrate --to github-issues` |
 | **Jira** | template mapping and declaration only (no live client yet); `tasks sync jira` reads tickets | a team whose work lives in Jira |
-| **Atomic queue / MCP broker** | server-backed | only where that infra already exists |
 
 "Collision-free" means no two agents ever hold the same task at once — not a globally reproducible race winner; only the *fold of the log* is reproducible. Move an existing file queue to git-native with the **`/migrate` command** (or `tasks migrate --apply` then `tasks fleet init`) — it imports your current `TASKS.md` into the log first, so no task is lost. The portable layer is the spec; the coordination is borrowed. **This repo keeps its own tasks in GitHub issues** (`task_backend: github-issues`): parallel agent sessions conflicted on one file, so the owner moved the queue with `tasks migrate --to github-issues`.
 
@@ -330,7 +331,7 @@ tasks workspaces list --json                    # configured + detected, for scr
 tasks next                                      # no flag → aggregate all configured
 ```
 
-Declared workspaces live in `~/.config/tasks-md/workspaces.json`; once configured, plain `tasks next` aggregates across them and prints `<workspace>::<repo>:<task-id>`. Tasks can depend across repos (`**Blocked by**: api#fix`) or across workspaces (`**Blocked by**: work::api#fix`). With no config and no flag, `tasks next` reads the local `./TASKS.md` as before. See [`spec.md` § Workspaces](spec.md#workspaces).
+Declared workspaces live in `~/.config/tasks-md/workspaces.json`; once configured, plain `tasks next` aggregates across them and prints `<workspace>::<repo>:<task-id>`. Tasks can depend across repos (`**Blocked by**: api#fix`) or across workspaces (`**Blocked by**: work::api#fix`). With no config and no flag, `tasks next` uses the current repo backend. Workspace picks can skip a repo whose backend cannot be read. See [`spec.md` § Workspaces](spec.md#workspaces).
 
 ## Examples
 
@@ -346,6 +347,8 @@ Declared workspaces live in `~/.config/tasks-md/workspaces.json`; once configure
 ## The `/next-task` Command
 
 The most useful thing about TASKS.md is a single command: "pick the next task and do it." Install the command for your agent. Then type `/next-task` to start an autonomous work loop, or `/next-task <task-id>` to work one exact task.
+
+The shared command currently uses file-oriented task discovery. For a GitHub Issues queue, use `tasks pick`, `tasks list`, or the tracker directly for pickup.
 
 ### Install
 
@@ -399,7 +402,7 @@ When you type `/next-task` or `/next-task <task-id>`, the agent runs this flow:
 10. **Refuse forbidden work** — Before claiming, checks whether the task needs a blocked-by-default action. Examples: posting in Slack / Teams / Discord, creating or commenting on Jira or GitHub issues, publishing packages, sending emails, pushing to protected branches. If so, adds `**Blocked**: <reason>` to the task with a short code like `needs-user-approval` and moves on. In targeted mode, it stops after committing the block. Opening pull requests with `gh pr create`, reading dashboards, and local-only actions stay allowed by default.
 11. **Enrich blocked tasks** — When every remaining task is blocked and none has been enriched in the last 7 days, spends the turn on read-only research. Reads the task's `**Files**:`, greps the codebase for related terms, drafts the exact Slack/Jira/PR-review text when applicable, and appends findings to the task's `**Research**:` field (plus `**Files**:` / `**Acceptance**:` when warranted). Stamps `**Last-enriched**: YYYY-MM-DD` so future sessions can tell how fresh the notes are. Never touches `**Blocked**:` or `**Blocked by**:` — enrichment leaves context behind, it doesn't unblock.
 12. **Plan and validate** — For non-trivial tasks (everything except single-file <30-minute obvious fixes), writes a plan to `docs/plans/<task-id>.md` from `docs/templates/plan-template.md`, then launches a reviewer subagent (`reviewer` profile, fallback `qa-engineer` → `researcher`) to validate it. The plan starts with the user outcome, alternatives, and source-backed facts; its numbered work states why, dependencies, acceptance evidence, and exact verification. Cross-system work defines its boundary contract first, including a versioned `HostBootstrapPayload` when an embedded surface receives host context. The subagent reads the plan + the files in `**Files**:` + project docs and appends a `## Reviewer verdict` block. Only when the verdict is `approved` does work proceed; `needs-revision` triggers up to 3 revision cycles; `reject` halts and reports to the operator. Trivial fixes skip planning
-13. **Claim** — File backend: appends `(@agent-id)` to the task line so other agents skip it. Generated backend (git-native / issues): runs `tasks claim <id>` (collision-free)
+13. **Claim** — File backend: appends `(@agent-id)` to the task line so other agents skip it. Git-native uses `tasks claim <id>` for atomic claims. GitHub Issues uses assignment through tracker-aware tools
 14. **Work** — Reads the task's metadata, checks AGENTS.md for project conventions, makes changes, runs tests
 15. **Scout** — While working, actively looks for bugs, missing tests, stale docs, and other gaps in code it touches. It records them as new tasks in TASKS.md, so the queue grows smarter with every completed task
 16. **Complete** — File backend: removes the entire task block from TASKS.md; generated backend: runs `tasks complete <id>`. Then commits and pushes
@@ -517,21 +520,13 @@ Key differences:
 | **Agent can write** | Needs API client + auth | Append to a file |
 | **Git-native** | Separate system | Same repo, same PR |
 
-They complement each other — one Jira ticket or GitHub Issue often becomes multiple TASKS.md entries. Use the tracker for *what* to build; use TASKS.md for *how* the agent builds it. For a tool-by-tool breakdown (Backlog.md, Taskwarrior, agent-native to-do lists, AGENTS.md, and more), see [`docs/competitors/`](docs/competitors/).
+A tracker can hold the active queue or feed a file-backed workflow. The same task template carries the context an agent needs. For a tool-by-tool breakdown (Backlog.md, Taskwarrior, agent-native to-do lists, AGENTS.md, and more), see [`docs/competitors/`](docs/competitors/).
 
 ### Can I use TASKS.md alongside Jira / GitHub Issues?
 
-Absolutely — that's the expected setup for teams. The issue tracker is your source of truth for product work. When you pick up an issue, break it into implementation steps in TASKS.md and let the agent execute them. The agent doesn't need access to your tracker; it just needs the file.
+Choose one active queue source per repo. With the GitHub Issues backend, the issue body is the task template. With the file backend, use Markdown for the queue and optionally import upstream work with `tasks sync github`, `tasks sync jira`, or `tasks sync linear`. Keep upstream closure and recurring sync in mind.
 
-```markdown
-## P1
-
-- [ ] Implement user profile page (PROJ-142)
-  - **Details**: See Jira PROJ-142 for designs. Build the profile
-    page with avatar, bio, and settings link.
-  - **Files**: `src/pages/profile.tsx`, `src/api/user.ts`
-  - **Acceptance**: Page renders, matches Figma, tests pass
-```
+See the [backend guide](docs/feature-guide.md#choose-one-queue-source-per-repo) and the [tracker import walkthrough](docs/user-stories/06-issue-tracker-flows-to-agents.md).
 
 ### Why not TODO.md?
 
@@ -656,7 +651,7 @@ scripts/publish-all.sh             # publish in dependency order (requires OTP)
 
 ## Contributing
 
-We track work in our own [TASKS.md](TASKS.md). Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md):
+Find work in [GitHub Issues](https://github.com/tasksmd/tasks.md/issues?q=is%3Aopen+label%3Atasks.md) and see [CONTRIBUTING.md](CONTRIBUTING.md) for ways to help.
 
 - Improve the [specification](spec.md)
 - Add [examples](examples/) for your stack

@@ -34,6 +34,8 @@ This is an npm workspace. Each package lives under `packages/`:
 The canonical format lives in [`spec.md`](spec.md); examples live in
 [`examples/`](examples/).
 
+The [feature guide](docs/feature-guide.md) links user benefits to the matching reference and behavior checks.
+
 ## The verify gate
 
 The quickest way is `npm run check`: it runs build, test, lint, the user-story

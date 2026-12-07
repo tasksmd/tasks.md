@@ -35,7 +35,6 @@ tasks.md/
 +-- spec.md                         # Canonical TASKS.md format spec
 +-- README.md                       # User-facing docs and quick start
 +-- Agentfile.yaml                  # Repo-local agentbrew MCP manifest
-+-- TASKS.md                        # Local task queue for this repo
 +-- examples/                       # Valid TASKS.md example files
 +-- commands/
 |   +-- next-task.md                # Shared canonical /next-task source
@@ -49,6 +48,7 @@ tasks.md/
 |   +-- parser/                     # @tasks-md/parser TypeScript package
 |   +-- lint/                       # @tasks-md/lint and tasks-lint binary
 |   +-- mcp/                        # tasks-mcp server
+|   +-- conformance/                # Backend capability checks
 |   +-- cli/                        # @tasks-md/cli and tasks binary
 ```
 
@@ -58,10 +58,11 @@ tasks.md/
 |---|---|---|
 | `@tasks-md/parser` | [`packages/parser/`](packages/parser/) | Parse a TASKS.md file into a typed tree: sections, tasks, metadata (`**ID**`, `**Tags**`, `**Details**`, `**Files**`, `**Acceptance**`, `**Blocked by**`), claim suffixes, policy comments, sub-tasks. Zero runtime dependencies. |
 | `@tasks-md/lint` | [`packages/lint/`](packages/lint/) | Validate a TASKS.md against the spec. Ships the `tasks-lint` binary. Used by every agent's `/lint-tasks` skill plus CI in repos that adopt it. |
-| `tasks-mcp` | [`packages/mcp/`](packages/mcp/) | Model Context Protocol server. Exposes TASKS.md operations (list, claim, complete, search) as MCP tools that any MCP-aware agent can call. |
-| `@tasks-md/cli` | [`packages/cli/`](packages/cli/) | The `tasks` CLI binary. Local equivalent of `tasks-mcp` operations — search, list, claim, complete — plus `tasks generate-commands` for cross-agent variant regeneration. |
+| `tasks-mcp` | [`packages/mcp/`](packages/mcp/) | Model Context Protocol server. Exposes TASKS.md operations (list, pick, claim, unclaim, complete, add, enrich, and workspace pick) as MCP tools that any MCP-aware agent can call. |
+| `@tasks-md/cli` | [`packages/cli/`](packages/cli/) | The `tasks` CLI binary. Supports task pickup and changes, tracker imports, workspace selection, fleet setup, and agent command generation. |
+| `@tasks-md/conformance` | [`packages/conformance/`](packages/conformance/) | Test format, operation, and claim guarantees. |
 
-All four are TypeScript strict-ESM, Node 18+. The workspace at the repo root coordinates them via npm workspaces.
+The packages are TypeScript strict-ESM, Node 18+. The workspace at the repo root coordinates them via npm workspaces.
 
 ## Cross-agent command generation
 
@@ -103,13 +104,14 @@ The same flow runs whether the agent invokes `tasks-mcp` (MCP path), the `tasks`
 
 ## Backends
 
-The parser/CLI/MCP surface is identical across pluggable backends ([`spec.md` § Task backends](spec.md#task-backends)); only the source of truth and the claim mechanics differ:
+The task template is portable across backends. The queue source, supported operations, and claim guarantees vary. Compare them in the [feature guide](docs/feature-guide.md#choose-one-queue-source-per-repo).
 
 | Backend | Source of truth | Claim | Snapshot |
 |---|---|---|---|
 | **File** (`tasks-md`, default) | `TASKS.md` (human-editable) | best-effort `(@agent)` | the file *is* the surface |
 | **Git-native** | append-only `tasks-claims` event log | collision-free git ref compare-and-swap | `TASKS.md` is a generated, single-writer snapshot |
-| **GitHub Issues** | open issues with the marker label | issue assignee | the issue list is the surface |
+| **GitHub Issues** | open issues with the marker label | best-effort issue assignment | the issue list is the surface |
+| **Jira** | Jira project named in the declaration | handled in Jira or a separate live integration | CLI import provides a read view |
 
 ### Git-native data flow
 
@@ -127,7 +129,7 @@ agent /next-task  (backend = git-native)
        render fold(log) → TASKS.md → single-writer PR  (agents never hand-edit it)
 ```
 
-The log is the sole source of truth; `TASKS.md` is a materialized view, so a stale snapshot is cosmetic. Robust leases/heartbeats, the projection job, and server-side claim enforcement are phased — see [`spec.md` § Fleet coordination](spec.md#fleet-coordination) and [`docs/plans/deterministic-fleet-claiming.md`](docs/plans/deterministic-fleet-claiming.md).
+The log is the sole source of truth; `TASKS.md` is a materialized view, so a stale snapshot is cosmetic. Leases and heartbeats are part of Git-native. Projection and server-side enforcement depend on the deployment. See [`spec.md` § Fleet coordination](spec.md#fleet-coordination) and [`docs/plans/deterministic-fleet-claiming.md`](docs/plans/deterministic-fleet-claiming.md).
 
 ## Verification
 
@@ -144,7 +146,7 @@ See [`AGENTS.md` § "Verification Gate"](AGENTS.md#verification-gate) for the fu
 | You're here to… | Read |
 |---|---|
 | Understand the format | [`spec.md`](spec.md) + [`examples/`](examples/) |
-| Pick a task | [`TASKS.md`](TASKS.md) + [`commands/next-task.md`](commands/next-task.md) |
+| Pick a task | [open issues](https://github.com/tasksmd/tasks.md/issues?q=is%3Aopen+label%3Atasks.md) + [`commands/next-task.md`](commands/next-task.md) |
 | Validate a TASKS.md | `packages/lint/README.md` |
 | Wire MCP to your agent | `packages/mcp/README.md` |
 | Add a new agent variant | [`AGENTS.md` § "Canonical Source Boundaries"](AGENTS.md#canonical-source-boundaries) |

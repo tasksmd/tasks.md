@@ -39,7 +39,7 @@ tasks telemetry status                # anonymous usage counts: status, on, off,
 | `init` | `--install` | Scaffold TASKS.md with P0–P3 headings and add the Task Management section to AGENTS.md. Ends by pointing to `tasks doctor`; with `--install` it runs the doctor and exits nonzero on a `✗` |
 | `install` | `--all`, `--agent <name>`, `--hooks` | Install the `/next-task` command for detected agents (Claude Code, Codex, Cursor, Gemini CLI). Auto-detects unless `--all`. An unknown `--agent` name exits 2 and lists the known agents |
 | `generate-commands` | — | Regenerate every agent variant from the canonical `commands/*.md` sources. Run after editing a canonical source |
-| `pick` | `--tags <a,b>`, `--json` | Pick the highest-priority unblocked, unclaimed task. `--tags` is a soft preference. `--json` emits `{picked: false}` or `{picked, summary, priority, file, line, metadata, candidates, unblocks}` |
+| `pick` | `--tags <a,b>`, `--json`, `--workspace`, `--workspaces`, `--workspace-name` | Pick the highest-priority unblocked, unclaimed task. `--tags` is a soft preference. `--json` emits `{picked: false}` or `{picked, summary, priority, file, line, metadata, candidates, unblocks}` |
 | `list` | `--priority <P0..P3>`, `--tag <t>`, `--unclaimed`, `--unblocked`, `--json` | Enumerate every task that matches. Default output is `<priority>\t<id>\t<summary>` per line; `--json` returns `{id, summary, priority, tags, blocked, claimed, file, line}` records. A priority outside P0-P3 exits 2 (case-insensitive) |
 | `stats` | `--json` | Queue overview by priority + throughput counted from `git log` |
 | `diff` | `[<ref>]`, `--json` | Show TASKS.md changes since the given git ref (default `HEAD`) |
@@ -51,6 +51,8 @@ tasks telemetry status                # anonymous usage counts: status, on, off,
 | `fleet compact` | — | Rewrite the `tasks-claims` log to a fold-equivalent minimum (drops terminal tasks; preserves open-task state). Single-writer maintenance |
 | `doctor` | `--quiet` | Verify the fleet install — backend config, agent commands, lefthook, claims ref, projection workflow, stale leases, compaction, enforcement level. Every `⚠`/`✗` line is followed by `fix:` and the command. Exits nonzero on a hard failure |
 | `check-push <paths...>` | `--task`, `--claim` | Path-scoped claim gate: allows doc-only pushes, requires a live claim + matching `Task-Claim` token for code (incl. code under `docs/`). The shared primitive behind the client hook, the CI required check, and the `pre-receive` recipe |
+| `workspaces add <path>` | `--name <name>` | Save a workspace root to user config. |
+| `workspaces detect` | `--scan-root <path>` | Scan for workspace roots. |
 | `workspaces list` | `--json` | List configured and auto-detected workspaces. `--json` prints `{configured: [{name, root, repos}], detected: [root]}` so scripts need not read `workspaces.json` |
 
 ### Task operations (backend-neutral)
@@ -65,6 +67,7 @@ These run against the active backend (`tasks-md`, `github-issues`, or `git-nativ
 | `unclaim <id>` | `--as`, `--json` | Release a claimed task back to the queue |
 | `complete <id>` | `--as`, `--json` | Complete a task (remove the block / close the issue / append a `completed` event) |
 | `cancel <id>` | `--as`, `--claim`, `--json` | Drop a task without completing the work. On git-native, `--claim <token>` rejects a stale or foreign fencing token, like `complete`, `unclaim`, `update`, and `heartbeat` |
+| `heartbeat <id>` | `--as`, `--claim`, `--json` | Renew a Git-native claim lease. |
 | `render` | `--json` | Print the human-readable `TASKS.md` snapshot from the backend (the file itself for `tasks-md`; the folded log for git-native) |
 
 `tasks sync <provider>` is the canonical sync surface. The legacy `sync-issues`, `sync-jira`, and `sync-linear` commands still work but print a deprecation warning the first time you call them.
@@ -77,7 +80,7 @@ tasks sync linear --team KEY [--project NAME] [--filter JSON] [--output FILE] [-
 
 GitHub label → priority: `critical|p0` → P0, `high|p1` → P1, `medium|p2` → P2 (default), `low|p3` → P3 (highest-priority label wins). Jira priority name → priority: `Highest|Blocker|Critical` → P0, `High` → P1, `Medium` → P2 (default), `Low|Lowest` → P3. Linear numeric priority → priority: `1` → P0, `2` → P1, `3` → P2, `4|0` → P3. IDs use the `issue-`, `jira-PROJ-`, or `linear-TEAM-` prefix so `--merge` can identify previously synced tasks. See [Story 06](../../docs/user-stories/06-issue-tracker-flows-to-agents.md) for the full walkthrough.
 
-`--json` returns the same shape across `pick`, `list`, `stats`, and `diff`. The library API exports the same functions for programmatic use:
+JSON shapes vary by command and picker scope. The `pick` and `list` examples above describe file mode. The library API exports the same functions for programmatic use:
 
 ```ts
 import { loadAllTasks, pickBestTask, listTasks, getQueueStats, getQueueDiff } from "@tasks-md/cli";
@@ -91,11 +94,12 @@ Linting lives in [`@tasks-md/lint`](../lint/), not in the CLI — there is exact
 
 ## See also
 
+- [Feature guide](../../docs/feature-guide.md) — compare benefits and attention costs.
 - [Specification](../../spec.md) — the canonical TASKS.md format
 - [Root README](../../README.md) — project overview and quick start
 - [`@tasks-md/lint`](../lint/) — TASKS.md linter
 - [`@tasks-md/parser`](../parser/) — shared TypeScript parser
-- [`tasks-mcp`](../mcp/) — MCP server with the same operations
+- [`tasks-mcp`](../mcp/) — task tools for MCP clients
 - [User stories](../../docs/user-stories/) — runnable walkthroughs for every command
 
 ## License

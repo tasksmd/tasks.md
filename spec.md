@@ -593,7 +593,7 @@ Open issues carrying the marker **label** are the queue. The mapping to the task
 | claim | issue **assignee** (self-assign to claim) |
 | completion | closing the issue — a merged PR with `Closes #N` does this automatically |
 
-It shells out to the `gh` CLI, inheriting the user's existing auth, and requires only the `repo` token scope (no GitHub Project is required; a Project board is an optional view layer). When `gh` is unauthenticated, operations fail with an actionable error.
+Assignment is best-effort. It shells out to the `gh` CLI, inheriting the user's existing auth, and requires only the `repo` token scope (no GitHub Project is required; a Project board is an optional view layer). When `gh` is unauthenticated, operations fail with an actionable error.
 
 ### The `jira` backend
 
@@ -612,7 +612,7 @@ Declare it with `task_backend: jira` and `jira_project: KEY`. tasks.md has no li
 
 ### Backend-aware commands
 
-These operate identically across backends (`tasks-md` reads via the deterministic picker; `github-issues` via `gh`):
+These CLI commands use the active backend. Filters, ordering, and result shape vary with that backend.
 
 - `tasks pick` — highest-priority open, unclaimed task/issue.
 - `tasks list` — open tasks/issues, highest priority first (supports `--priority`, `--tag`, `--unclaimed`).
@@ -620,28 +620,28 @@ These operate identically across backends (`tasks-md` reads via the deterministi
 - `tasks claim <id>` — claim (self-assign).
 - `tasks complete <id>` — complete (close the issue / remove the TASKS.md block).
 
-Workspace-mode aggregation (planned) ranks tasks across repos by reading each repo's backend through this same uniform surface, so a host can mix markdown-backed and issue-backed repos in one queue.
+Workspace mode can rank tasks from file, Git-native, and issue queues. See [Workspaces](#workspaces) for scope and availability.
 
 ### Agent-mediated task operations
 
-The human/agent contract is the same across every backend: **a human reads the queue and tells an agent what to do; the agent (or a tool acting for it) performs the task-state change.** In the file backend, hand-editing `TASKS.md` stays a valid zero-setup path because the file *is* the surface. In a **generated backend** (git-native, GitHub Issues) the human-visible `TASKS.md` or issue list is a projection of backend state, so mutations go through operations rather than a hand-edit — the human still issues the request ("add a task", "mark it done"); the agent runs the operation.
+Use the task template in the active queue source. People can edit the file in file mode or the issue in GitHub mode. Git-native mutations go through operations on the event log.
 
-Every mutation reduces to one of eight **backend-neutral operations**. Each maps to a CLI subcommand, an MCP tool, and a `TaskBackend` method, so the same human request behaves identically regardless of backend:
+The CLI exposes these operations. The [MCP tool reference](packages/mcp/README.md#api) lists the supported subset and its inputs.
 
 | Operation | Human asks the agent to… | CLI | MCP tool | `TaskBackend` method | File backend | Git-native backend |
 | --- | --- | --- | --- | --- | --- | --- |
 | `create` | add a task | `tasks create` | `add_task` | `create()` | append to the priority section | append a `created` event |
-| `update` | change a task's fields | `tasks update` | `enrich_task` | `update()` | edit the task block | append an `updated` event |
+| `update` | change a task's fields | `tasks update` | — | `update()` | edit task fields in Markdown | append an `updated` event |
 | `review` | list / reprioritize / groom | `tasks list` | `list_tasks` | `listOpen()` | read the file | read `fold(log)` |
 | `claim` | take a task | `tasks claim` | `claim_task` | `claim()` | append `(@agent)` (best-effort) | append a `claimed` event behind a ref-CAS (collision-free) |
 | `release` | give a claimed task back | `tasks unclaim` | `unclaim_task` | `release()` | remove `(@agent)` | append a `released` event |
 | `complete` | finish a task | `tasks complete` | `complete_task` | `complete()` | remove the block | append a `completed` event |
-| `cancel` | drop a task without doing it | `tasks cancel` | `cancel_task` | `cancel()` | remove the block (reason in the commit) | append a `cancelled` event |
-| `render` | materialize the human-readable snapshot | `tasks render` | — | `render()` | no-op (the file is the surface) | regenerate `TASKS.md` = `fold(log)` |
+| `cancel` | drop a task without doing it | `tasks cancel` | — | `cancel()` | remove the block (reason in the commit) | append a `cancelled` event |
+| `render` | materialize the human-readable snapshot | `tasks render` | — | `render()` | render the file queue | regenerate `TASKS.md` = `fold(log)` |
 
-`create`, `claim`, `complete`, and `review`/`list` are implemented today; `update`, `release`, `cancel`, and `render` land with the agent-owned backend protocol (the `TaskBackend` reshape) — this table is the contract that implementation follows (G1). Backends that cannot perform an operation (for example, `render` against the file backend) return an actionable unsupported result rather than silently succeeding.
+CLI support varies by backend. File and GitHub Issues field edits use their native surfaces. GitHub Issues does not expose a generated snapshot. Unsupported operations return an actionable result. Git-native also supports `tasks heartbeat` to renew a lease. See the [CLI reference](packages/cli/README.md#task-operations-backend-neutral).
 
-**Canonical commands vs. operations.** To keep the surface thin (G6), only `setup`, `next-task`, and `lint-tasks` are canonical command files under [`commands/`](commands/) (generated per-agent, G2). The eight operations above are CLI subcommands and MCP tools the agent calls from within those commands — they are *not* given one command file each. A `setup` command installs the workflow; `next-task` reads, claims, and completes; `lint-tasks` verifies. Adding, updating, or reviewing tasks is something the agent does inline (via the operation) when a human asks, not a separate per-verb command. When a session-standing delivery mode such as `/ship-it` is active, `next-task` still owns selection, claim, plan, and task completion, but delegates the post-implementation delivery path to that active mode so the agent does not stop at "PR opened" when the session already approved CI watch, merge, mirror/release, and cleanup.
+**Canonical commands and operations.** The shared [agent commands](commands/README.md) cover setup, pickup, lint, review, and migration. CLI and MCP operations handle individual task changes. When an approved delivery mode is active, `next-task` delegates post-implementation delivery to it.
 
 **Verification after a mutation.** Whichever operation an agent runs, it confirms the result before reporting done:
 
@@ -748,14 +748,14 @@ The file backend is the v1-compatible default; git-native is an explicit opt-in.
 
 The `tasks-claims` ref, the generated snapshot PR, the claim-check CI, and the local hooks are security boundaries. The path-scoped gate is one shared primitive — `tasks check-push` (proven by the `path-scoped-enforcement` + `claim-fencing` conformance properties) — invoked by the client hook, the generated `tasks-claim-check.yml` GitHub required check, and the `pre-receive` recipe for GHE/GitLab/Gitea. The client hook alone is **bypassable** (`--no-verify`); the unbypassable guarantee is making the required check (or `pre-receive`) mandatory on a branch ruleset that also blocks force-push/delete of `tasks-claims`. The full trust boundaries, threats, mitigations, CI guidance (use `pull_request`, never `pull_request_target`), the `pre-receive` recipe, and per-platform token scopes are in [`docs/security/git-native-claims-threat-model.md`](docs/security/git-native-claims-threat-model.md).
 
-> **Status.** The git-native event log, fold, claim-via-CAS, snapshot rendering, **leases + heartbeats + steal + crash-recovery fencing** (Phase 2), **log compaction**, and the **path-scoped claim gate** (`tasks check-push` + generated `tasks-claim-check.yml` + `pre-receive` recipe — Phase 3) are implemented in the reference CLI (`@tasks-md/cli`) and proven by `@tasks-md/conformance` (all 12 properties, including lease-expiry-and-steal, claim-fencing, path-scoped-enforcement, and blocked-by-unclaimable). What remains operator-side is making the generated check a *required* ruleset gate; the single-writer projection job is still a documented workflow template. See the active [`TASKS.md`](TASKS.md) queue and [`docs/plans/deterministic-fleet-claiming.md`](docs/plans/deterministic-fleet-claiming.md). Laptop/offline fleets are supported via heartbeat-renewed leases.
+> **Status.** The git-native event log, fold, claim-via-CAS, snapshot rendering, **leases + heartbeats + steal + crash-recovery fencing** (Phase 2), **log compaction**, and the **path-scoped claim gate** (`tasks check-push` + generated `tasks-claim-check.yml` + `pre-receive` recipe — Phase 3) are implemented in the reference CLI (`@tasks-md/cli`) and proven by `@tasks-md/conformance` (all 12 properties, including lease-expiry-and-steal, claim-fencing, path-scoped-enforcement, and blocked-by-unclaimable). What remains operator-side is making the generated check a *required* ruleset gate; the single-writer projection job is still a documented workflow template. See the [fleet implementation plan](docs/plans/deterministic-fleet-claiming.md). Workers need remote access to renew leases.
 
 ## Workspaces
 
-A **workspace** is a directory whose immediate children are repos, each carrying its own `TASKS.md` — the common "one parent folder, many checkouts" layout. Workspace mode lets `/next-task` (and `tasks next`/`list`) aggregate and rank across every repo in a workspace, or across several workspaces on one host, instead of reading a single `./TASKS.md`.
+A **workspace** is a directory with repo checkouts. Workspace mode lets `tasks next` and the workspace MCP tool rank tasks across one or several workspace roots.
 
 - **What is a workspace.** Any directory marked by a `.tasks-md-workspace` sentinel file, OR a directory with ≥ 2 immediate child directories that each contain a `TASKS.md`. The sentinel takes precedence.
-- **Repos within a workspace.** Each immediate child directory containing a `TASKS.md` is a repo (plus the workspace root itself if it has one). The repo's directory name is its identifier.
+- **Repos within a workspace.** The picker considers immediate child directories with `.git` or `TASKS.md`, and the root when it has either marker. The repo's directory name is its identifier.
 
 ### Multiple workspaces on one host
 
@@ -784,11 +784,11 @@ Several workspaces are declared in a per-user config at `$XDG_CONFIG_HOME/tasks-
 - `--workspace <path|name>` — one workspace.
 - `--workspaces <p1,p2,…>` — an explicit comma-separated list.
 - `--workspace-name <name>` — a configured workspace by name.
-- no flag — aggregate across **all** configured workspaces if any exist; otherwise fall back to single `./TASKS.md` (backwards compatible).
+- no flag — aggregate across **all** configured workspaces if any exist; otherwise use the current repo backend.
 
 It prints `<workspace>::<repo>:<task-id>` for the global highest-priority unblocked task; claiming and editing happen inside that repo's checkout. `tasks workspaces list|add|detect` manage the config, and the MCP tool `find_next_task_across_workspaces` exposes the same aggregation.
 
-**Aggregation is backend-aware.** Each repo in a workspace resolves its own backend from `.tasksmd.json` — a markdown (`tasks-md`) repo contributes its parsed `TASKS.md`, while a `git-native` or `github-issues` repo contributes its `listOpen()` — and they merge into one priority-ranked list.
+**Aggregation is backend-aware.** Each repo in a workspace resolves its own backend from the supported declaration files — a markdown (`tasks-md`) repo contributes its parsed `TASKS.md`, while a `git-native` or `github-issues` repo contributes its `listOpen()` — and the picker ranks their entries together. It skips unreadable backends. Explicit blocker fields and cross-repo blocker evaluation apply to Markdown entries in this aggregation.
 
 **Claiming is single-repo, even from a global pick.** The picker ranks globally, but a claim is written to the **selected repo's own backend** with that backend's guarantees: best-effort on a `tasks-md` repo, collision-free (git ref-CAS) on a git-native repo, issue-assignee on github-issues. Two agents that pick the same git-native task therefore cannot both win — the target repo's CAS decides. On a lost claim the agent simply re-runs the pick: the just-claimed task is now non-open and drops out, so the next-ranked task is returned (re-rank-on-loss needs no global coordinator). Cross-repo blockers are resolved by reading the aggregated set; a `tasks-md` task may carry `**Blocked by**: <repo>#<id>` / `<workspace>::<repo>#<id>`, while git-native/issues repos manage their own blocking. **Not supported:** atomic multi-repo claim/complete, a global lease spanning repos, and cross-repo generated-snapshot writes — each repo's backend owns its own state.
 

@@ -1,5 +1,7 @@
 # User Stories
 
+Compare the features behind these stories in the [ranked feature guide](../feature-guide.md).
+
 How people use TASKS.md — one doc per workflow.
 
 Each story starts with a `- **Metric**:` line: an outcome users create (a row in

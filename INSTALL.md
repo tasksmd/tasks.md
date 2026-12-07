@@ -5,6 +5,8 @@ Gemini CLI). A person starts it with the prompt at the top of
 [README.md](README.md). It works for a new repo and for an update, and it is
 safe to rerun.
 
+The default setup creates a file-backed queue. If a tracker holds your tasks, check the [backend guide](docs/feature-guide.md#choose-one-queue-source-per-repo) first.
+
 1. **Ask: use or contribute?** Use means adding a task queue to the person's
    repo. Contribute means working on tasks.md itself: clone
    `https://github.com/tasksmd/tasks.md`, run `bash scripts/setup.sh`, and
