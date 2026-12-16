@@ -1052,14 +1052,13 @@ describe("CLI", () => {
   });
 
   it("sync-issues alias prints deprecation warning and forwards", () => {
-    // No GitHub auth available in test env, but the deprecation warning fires
-    // before the action does any work — assert on stderr.
-    const result = spawnSync("node", [CLI, "sync-issues", "--label", "__no_such_label__"], {
+    // Keep the alias test offline even on machines with an authenticated gh.
+    const result = spawnSync(process.execPath, [CLI, "sync-issues", "--label", "__no_such_label__"], {
       encoding: "utf-8",
-      timeout: 15000,
-      env: { ...process.env, PATH: process.env.PATH },
+      env: { ...process.env, PATH: "" },
     });
     expect(result.stderr).toMatch(/tasks sync-issues is deprecated; use tasks sync github/);
+    expect(result.stderr).toContain("gh CLI not authenticated");
   });
 
   it("sync-jira alias prints deprecation warning", () => {
