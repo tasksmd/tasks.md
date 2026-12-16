@@ -17,7 +17,7 @@ This file is the root-level architecture summary that the `load-project-context`
    ┌────────────────┐                  ┌────────────────┐
    │ @tasks-md/     │                  │ @tasks-md/cli  │
    │   parser       │                  │  (`tasks` bin) │
-   │ @tasks-md/lint │                  │                │
+   │ tasks-md lint  │                  │                │
    └────────────────┘                  └────────────────┘
                               │
                               ▼
@@ -43,7 +43,6 @@ tasks.md/
 |   +-- lint-tasks/ migrate/ setup/ # Lint, backend migration, one-prompt setup
 +-- packages/
 |   +-- parser/                     # @tasks-md/parser TypeScript package
-|   +-- lint/                       # @tasks-md/lint and tasks-lint binary
 |   +-- cli/                        # @tasks-md/cli and tasks binary
 +-- native/tasks-md/                # Native `tasks-md check-issue` and `tasks-md lint` (Rust)
 +-- .github/ISSUE_TEMPLATE/task.yml # Task Issue Form with the five pre-registration fields
@@ -54,10 +53,10 @@ tasks.md/
 | Package | Path | Role |
 |---|---|---|
 | `@tasks-md/parser` | [`packages/parser/`](packages/parser/) | Parse a TASKS.md file into a typed tree: sections, tasks, metadata (`**ID**`, `**Tags**`, `**Details**`, `**Files**`, `**Acceptance**`, `**Blocked by**`), claim suffixes, policy comments, sub-tasks. Zero runtime dependencies. |
-| `@tasks-md/lint` | [`packages/lint/`](packages/lint/) | Validate a TASKS.md against the spec. Ships the `tasks-lint` binary. Used by `tasks watch` plus CI in repos that adopt it. |
+| `tasks-md lint` | [`native/tasks-md/`](native/tasks-md/) | Rust queue validator used by watch, hooks and CI. |
 | `@tasks-md/cli` | [`packages/cli/`](packages/cli/) | The `tasks` CLI binary: list, pick, claim, complete and the other task operations on the file and git-native backends, plus `tasks install` for the skills. |
 
-Every package is TypeScript strict-ESM, Node 18+. The workspace at the repo root coordinates them via npm workspaces.
+The npm packages use TypeScript strict-ESM, Node 18+. The workspace at the repo root coordinates them via npm workspaces.
 
 ## Cross-agent skills
 
@@ -119,7 +118,7 @@ The log is the sole source of truth; `TASKS.md` is a materialized view, so a sta
 
 | Surface | Gate |
 |---|---|
-| TASKS.md edits | `npm run lint` + `npx -y @tasks-md/lint TASKS.md` |
+| TASKS.md edits | `npm run lint` + `tasks-md lint TASKS.md` |
 | Spec / parser / lint / CLI / skill changes | `npm run build` + `npm test` + lint |
 | README / website changes | `npm run build:site` |
 
@@ -131,7 +130,7 @@ See [`AGENTS.md` § "Verification Gate"](AGENTS.md#verification-gate) for the fu
 |---|---|
 | Understand the format | [`spec.md`](spec.md) + [`examples/`](examples/) |
 | Pick a task | [`skills/next-task/SKILL.md`](skills/next-task/SKILL.md) |
-| Validate a TASKS.md | `packages/lint/README.md` |
+| Validate a TASKS.md | `native/tasks-md/README.md` |
 | Run one task operation | [`skills/task-ops/SKILL.md`](skills/task-ops/SKILL.md) |
 | Add a new agent | [`AGENTS.md` § "Canonical Source Boundaries"](AGENTS.md#canonical-source-boundaries) |
 | Plan your work | [`docs/templates/plan-template.md`](docs/templates/plan-template.md) |

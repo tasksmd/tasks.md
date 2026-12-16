@@ -140,7 +140,7 @@ cat > TASKS.md <<'EOF'
 EOF
 npx -y @tasks-md/cli pick                   # picks "Document the new pagination flag"
 npx -y @tasks-md/cli list --priority P2     # shows BOTH tasks (list does not skip standing loops)
-npx -y @tasks-md/lint TASKS.md              # exits 0 — both task shapes are valid
+tasks-md lint TASKS.md              # exits 0 — both task shapes are valid
 cd .. && rm -rf tmp-tasks-demo
 ```
 

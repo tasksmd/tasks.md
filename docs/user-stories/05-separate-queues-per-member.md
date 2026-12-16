@@ -100,7 +100,7 @@ This means orchestrators that route tasks programmatically (e.g., dispatching `p
 Pass all files to the linter for cross-file validation:
 
 ```bash
-npx @tasks-md/lint TASKS.md packages/*/TASKS.md
+tasks-md lint TASKS.md packages/*/TASKS.md
 ```
 
 This checks:
@@ -138,7 +138,7 @@ echo "Backend agent's queue:"
 npx -y @tasks-md/cli list --tag backend
 echo "Frontend agent's queue:"
 npx -y @tasks-md/cli list --tag frontend
-npx -y @tasks-md/lint packages/*/TASKS.md    # validates both files together
+tasks-md lint packages/*/TASKS.md    # validates both files together
 cd .. && rm -rf tmp-tasks-demo
 ```
 

@@ -3,7 +3,7 @@
 > I want my queue to model the messy reality — tasks that are blocked on humans, tasks that grow context across sessions, big tasks that need to be broken down, and project-level rules that apply to every task.
 
 - **Metric**: `lint_false_positives` in [docs/metrics.md](../metrics.md): rich-metadata lint false positives; goal 0 per 90 days.
-- **Tests**: lint fixture tests, not e2e, because this story is writing guidance: `packages/lint/src/lint.test.ts` ("passes a task blocked with a real reason", "fails on an empty **Blocked** line", "passes a task with research notes and a valid ISO date", "fails when **Last-enriched** is not an ISO date", "passes a file with valid section-level policy")
+- **Tests**: lint fixture tests, not e2e, because this story is writing guidance: `packages/cli/test/lint/lint.test.ts` ("passes a task blocked with a real reason", "fails on an empty **Blocked** line", "passes a task with research notes and a valid ISO date", "fails when **Last-enriched** is not an ISO date", "passes a file with valid section-level policy")
 
 The basic fields (`**ID**`, `**Tags**`, `**Details**`, `**Files**`, `**Acceptance**`, `**Blocked by**`) cover most tasks in a single session. This story covers the spec features you reach for when work spans multiple sessions, agents, or external decisions:
 
@@ -96,7 +96,7 @@ Example of a task enriched across two sessions:
 
 `**Research**` is the agent's scratchpad. `**Details**` stays clean — it's the original brief from whoever queued the work. When the block clears, the developer who picks the task inherits the research and can move faster.
 
-The lint rule pins this contract: `**Research**` cannot be empty (that's almost always a mistake), and `**Last-enriched**` must be an ISO date. Both checks live in `packages/lint/src/lint.ts` and are pinned by `packages/lint/src/lint.test.ts` (`**Research** and **Last-enriched** validation` describe block).
+The lint rule pins this contract: `**Research**` cannot be empty (that's almost always a mistake), and `**Last-enriched**` must be an ISO date. Both checks live in `native/tasks-md/src/lint/syntax.rs` and are pinned by `packages/cli/test/lint/lint.test.ts` (`**Research** and **Last-enriched** validation` describe block).
 
 ## `**Parent**` — Task Decomposition
 
@@ -236,7 +236,7 @@ The lint rule guards three failure modes:
 - An empty `policy:` directive (`<!-- policy: -->` with nothing after the colon)
 - An unclosed HTML comment (`<!--` with no matching `-->`)
 
-These three checks are pinned by `packages/lint/src/lint.test.ts` (`policy validation` describe block). The parser-side scope assignment (file-level vs section-level) is pinned by `packages/parser/src/index.test.ts` (`parsePolicies` describe block) — every section-level `policy:` carries a `scope` of the priority heading it sits under (`P0`, `P1`, `P2`, or `P3`), and file-level policies carry `scope: "file"`.
+These three checks are pinned by `packages/cli/test/lint/lint.test.ts` (`policy validation` describe block). The parser-side scope assignment (file-level vs section-level) is pinned by `packages/parser/src/index.test.ts` (`parsePolicies` describe block) — every section-level `policy:` carries a `scope` of the priority heading it sits under (`P0`, `P1`, `P2`, or `P3`), and file-level policies carry `scope: "file"`.
 
 ## When to Reach for Each Field
 
@@ -256,7 +256,7 @@ These three checks are pinned by `packages/lint/src/lint.test.ts` (`policy valid
 |------|---------|
 | [`spec.md`](../../spec.md) | Authoritative definition of every field and pattern |
 | [`examples/complex-tasks.md`](../../examples/complex-tasks.md) | A single TASKS.md that exercises every field together |
-| [`packages/lint/`](../../packages/lint/) | Linter rules that pin `**Blocked**`, `**Research**`, `**Last-enriched**`, and policy formats |
+| [`native/tasks-md/`](../../native/tasks-md/) | Linter rules that pin `**Blocked**`, `**Research**`, `**Last-enriched**`, and policy formats |
 | [`packages/parser/`](../../packages/parser/) | Reference parser that exposes every field on `task.metadata` |
 | [`skills/task-ops/`](../../skills/task-ops/SKILL.md) | Agent skill that reads and writes the same fields on every backend |
 
@@ -278,7 +278,7 @@ cat > TASKS.md <<'EOF'
   - **Blocked**: needs-credentials — DATABASE_URL not provisioned
   - **Research**:
 EOF
-npx -y @tasks-md/lint TASKS.md || echo "lint exit $?"
+tasks-md lint TASKS.md || echo "lint exit $?"
 
 # 2) Add real notes + an ISO **Last-enriched** date — lint exits 0.
 cat > TASKS.md <<'EOF'
@@ -291,7 +291,7 @@ cat > TASKS.md <<'EOF'
   - **Research**: 2026-04-20 — drafted runner config sketch.
   - **Last-enriched**: 2026-04-20
 EOF
-npx -y @tasks-md/lint TASKS.md               # exits 0 — both fields are well-formed
+tasks-md lint TASKS.md               # exits 0 — both fields are well-formed
 cd .. && rm -rf tmp-tasks-demo
 ```
 

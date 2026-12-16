@@ -23,7 +23,7 @@ pre-commit:
   commands:
     lint-tasks:
       glob: "TASKS.md"
-      run: npx -y @tasks-md/lint {staged_files}
+      run: tasks-md lint {staged_files}
 pre-push:
   commands:
     # Phase-1 ergonomic claim check. The unbypassable gate is the Phase-3

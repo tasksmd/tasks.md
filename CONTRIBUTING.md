@@ -23,12 +23,11 @@ git clone https://github.com/tasksmd/tasks.md.git && cd tasks.md && bash scripts
 `npm test`, and `npm run lint`, installs the git hooks, and ends with
 `tasks doctor`. It is safe to re-run and needs no sudo.
 
-This is an npm workspace. Each package lives under `packages/`:
+The [native linter](native/tasks-md/) needs stable Rust and Cargo. The TypeScript tools use an npm workspace. Each package lives under `packages/`:
 
 | Package             | Purpose                                             |
 |---------------------|-----------------------------------------------------|
 | `@tasks-md/parser`  | Parse TASKS.md files into structured tasks          |
-| `@tasks-md/lint`    | Validate TASKS.md files against the spec            |
 | `@tasks-md/cli`     | `tasks` command for everyday queue management       |
 
 The canonical format lives in [`spec.md`](spec.md); examples live in
@@ -45,7 +44,7 @@ time goes to `.metrics/events.jsonl`. The commands it wraps are:
 npm run build
 npm test
 npm run lint
-npx -y @tasks-md/lint TASKS.md
+tasks-md lint TASKS.md
 ```
 
 Every task in the queue needs the five rule-#9 fields (Hypothesis,
@@ -114,12 +113,11 @@ reference the relevant section.
 
 ## Releasing (maintainers only)
 
-Releases ship the npm packages under `packages/` — `@tasks-md/parser`, `@tasks-md/lint`,
-and `@tasks-md/cli` — from a single GitHub release tag.
+Releases ship the npm packages under `packages/` — `@tasks-md/parser` and `@tasks-md/cli` — from a single GitHub release tag.
 
 The flow:
 
-1. **Create a GitHub release** with a `vX.Y.Z` tag from the [Releases page](https://github.com/tasksmd/tasks.md/releases). The tag name is the source of truth for the version — `scripts/sync-versions.sh` rewrites every `packages/*/package.json` to match.
+1. **Create a GitHub release** with a `vX.Y.Z` tag from the [Releases page](https://github.com/tasksmd/tasks.md/releases). The tag name is the source of truth for the version — `scripts/sync-versions.sh` updates the published package versions to match.
 2. **The `Publish to npm` workflow runs automatically** ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)). It installs, builds, runs the full test suite, then publishes any package whose `version` isn't already on npm.
 3. **No `NPM_TOKEN` secret is required.** The workflow uses [npm Trusted Publishers](https://docs.npmjs.com/trusted-publishers) — npm verifies the GitHub Actions OIDC token against the publisher rule configured per-package on npmjs.com.
 4. **Every published artifact carries a [provenance attestation](https://docs.npmjs.com/generating-provenance-statements)** (`npm publish --provenance`). Consumers can verify it with `npm audit signatures`.

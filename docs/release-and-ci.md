@@ -13,11 +13,11 @@ edges that cost real debugging time — captured here so they don't recur:
   signs, then 404 on PUT. `publish.yml` runs `npm install -g npm@latest` after
   `setup-node` for exactly this reason; do not remove it.
 - **Trusted Publishers are configured per-package on npmjs.com**, not in the repo.
-  `@tasks-md/parser`, `@tasks-md/lint`, and `@tasks-md/cli` must each
+  `@tasks-md/parser` and `@tasks-md/cli` must each
   list `tasksmd/tasks.md` -> `publish.yml` (no environment). Without that rule the
   publish `PUT` 404s (`npm error 404 Not Found - PUT .../@tasks-md%2fparser`), as
   the v0.10.3 run did on 2026-10-01 after the repo was recreated. The owner sets
-  all three once with `scripts/setup-npm-trusted-publishing.sh` (see below).
+  both once with `scripts/setup-npm-trusted-publishing.sh` (see below).
 - **`publish.yml` never pushes to `main`.** The `main` rulesets (no
   non-fast-forward, required `claim-check`) reject a push from the release job.
   Bump versions in a PR with `bash scripts/sync-versions.sh <version>` before you
@@ -58,13 +58,16 @@ edges that cost real debugging time — captured here so they don't recur:
 CI runs on GitHub's standard runners. They are free for a public repository.
 Never add a paid runner.
 
-- **The gate.** `ci.yml` runs four jobs on every pull request and on every
-  push to `main`: `lint`, `test`, `e2e`, `action-dogfood`.
+- **The gate.** `ci.yml` runs `lint`, `test`, `e2e`, `action-dogfood` and
+  `workflow-dogfood` on every pull request and every push to `main`.
   They are the hosted copy of `npm run build`, `npm test`, `npm run lint`,
   and `npm run e2e`. `native-tasks-md.yml` runs `cargo fmt`, `clippy`, and
   `cargo test` for `native/tasks-md` when that folder changes. The lint job
-  compares the native and npm CLIs on the same fixtures. It runs the US01 and
-  US05 error cases and checks `examples/` with the native binary.
+  runs the native binary on `examples/`. The test job compares native CLI
+  results with saved npm outputs. The reusable workflow pins the composite
+  action by SHA. That action builds the locked crate from its own checkout.
+  Packed e2e tests install the native binary in a temporary prefix for US01 and US05.
+  The npm publish and trust scripts cover only the parser and CLI.
 - **Pin every action by commit SHA**, with the version in a comment:
   `uses: actions/checkout@<40-hex-sha> # v7.0.1`. A tag can move; a SHA cannot.
   To update a pin, read the SHA with
@@ -121,7 +124,7 @@ token. Re-running it is safe.
    `origin/main`: `npm ci && npm run build && npm test && npm run lint` exits 0,
    and the latest `CI` run on that commit passed
    (`gh run list --branch main --workflow CI -L 1`).
-4. **The version is new.** For each of the four packages,
+4. **The version is new.** For each published package,
    `npm view <pkg>@<version> version` prints nothing (not yet on npm), and the
    tag `v<version>` does not exist (`git ls-remote --tags origin v<version>`).
 
@@ -131,7 +134,7 @@ token. Re-running it is safe.
 sha=$(git rev-parse origin/main)          # the commit you just verified
 gh release create "v<version>" --target "$sha" --generate-notes
 gh run watch "$(gh run list --workflow publish.yml -L 1 --json databaseId -q '.[0].databaseId')" --exit-status
-for p in @tasks-md/parser @tasks-md/lint @tasks-md/cli; do npm view "$p" version; done
+for p in @tasks-md/parser @tasks-md/cli; do npm view "$p" version; done
 ```
 
 The release event runs `publish.yml`, which publishes through Trusted
@@ -152,3 +155,11 @@ Publishing (OIDC) with provenance. Every `npm view` must print `<version>`.
 After a release, bump `CLI_VERSION` in `.github/workflows/tasks-claim-check.yml`
 when `check-push` changed.
 
+
+## Native lint action archives
+
+The Actions runner follows links when staging remote actions. The optional
+`scripts/check-zero-ship-streak.mjs` symlink points outside the shipped files.
+Keep its `export-ignore` entry in `.gitattributes` so the runner can unpack the
+archive. The local action check alone cannot catch this. The reusable workflow
+check downloads the pinned action as a consumer would.

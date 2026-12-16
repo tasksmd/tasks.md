@@ -42,7 +42,7 @@ This folder also holds the website (`index.html`, `template.html`, `style.css`).
 | [`release-and-ci.md`](release-and-ci.md) | Which release, CI, npm OIDC, and claim-check traps exist? | agent |
 | [`security/`](security/) | What is the threat model for git-native claims? | both |
 | [`../packages/cli/README.md`](../packages/cli/README.md) | Which commands does the `tasks` CLI have? | both |
-| [`../packages/lint/README.md`](../packages/lint/README.md) | Which rules does the linter check? | both |
+| [`../native/tasks-md/README.md`](../native/tasks-md/README.md) | Which rules does the linter check? | both |
 | [`../packages/parser/README.md`](../packages/parser/README.md) | What does the parser API return? | agent |
 
 ## Explanation

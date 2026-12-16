@@ -18,6 +18,7 @@ need() {
 
 need node "https://nodejs.org (18 or newer)"
 need npm "it ships with Node.js"
+need cargo "https://rustup.rs (stable Rust for tasks-md lint)"
 need git "https://git-scm.com"
 
 step "npm ci"

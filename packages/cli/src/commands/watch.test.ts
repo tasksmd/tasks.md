@@ -91,6 +91,12 @@ describe("discoverWatchFiles", () => {
 });
 
 describe("lintTaskFile", () => {
+  it("reports exact counts after partial fixes", () => {
+    const file = join(tempDir, "TASKS.md");
+    writeFileSync(file, "# Tasks\n## P1\n- [x] Done\n- [ ] Open\n  **ID**: BAD\n- Invalid\n");
+    expect(lintTaskFile(file, true)).toEqual({ success: false, fixed: 2, errors: 2 });
+  });
+
   it("returns success for valid file", () => {
     const file = join(tempDir, "TASKS.md");
     writeFileSync(file, "# Tasks\n\n## P1\n\n- [ ] Valid task\n");

@@ -325,15 +325,7 @@ program
     await runLinearSync(opts);
   });
 
-// ── lint (removed) ──
-//
-// `tasks lint` was a duplicate surface for the same backend that
-// `tasks-lint` (the @tasks-md/lint standalone binary) already exposes.
-// To collapse to one canonical lint entry point we removed it; if you
-// installed @tasks-md/cli only, lint via `npx @tasks-md/lint TASKS.md`
-// (or install @tasks-md/lint to get the `tasks-lint` binary on PATH).
-// The shared `lintFiles` backend in @tasks-md/lint is unchanged — both
-// `tasks watch` and `tasks-lint` keep using it.
+// Use the native `tasks-md lint` command to validate queues.
 
 // ── pick ──
 //

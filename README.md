@@ -2,12 +2,11 @@
 
 [![CI](https://github.com/tasksmd/tasks.md/actions/workflows/ci.yml/badge.svg)](https://github.com/tasksmd/tasks.md/actions/workflows/ci.yml)
 [![npm @tasks-md/parser](https://img.shields.io/npm/v/@tasks-md/parser?label=parser)](https://www.npmjs.com/package/@tasks-md/parser)
-[![npm @tasks-md/lint](https://img.shields.io/npm/v/@tasks-md/lint?label=lint)](https://www.npmjs.com/package/@tasks-md/lint)
 [![npm @tasks-md/cli](https://img.shields.io/npm/v/@tasks-md/cli?label=cli)](https://www.npmjs.com/package/@tasks-md/cli)
 
 A lightweight spec for AI agent task queues — the companion to [AGENTS.md](https://agents.md/).
 
-**[Website](https://tasksmd.github.io/tasks.md/)** · **[Spec](spec.md)** · **[Examples](examples/)** · **[Skills](skills/)** · **[Linter](packages/lint/)**
+**[Website](https://tasksmd.github.io/tasks.md/)** · **[Spec](spec.md)** · **[Examples](examples/)** · **[Skills](skills/)** · **[Linter](native/tasks-md/)**
 
 AGENTS.md tells agents *how* to work. TASKS.md tells them *what* to work on.
 
@@ -22,7 +21,7 @@ Set it up with your agent. Paste this prompt into Claude Code, Cursor, Codex, or
 Set up tasks.md in this repo by following
 https://github.com/tasksmd/tasks.md/blob/main/INSTALL.md
 (it runs `npx -y @tasks-md/cli init --install`, installs your own /next-task
-command, and verifies with `npx -y @tasks-md/lint TASKS.md` and
+command, and verifies with `tasks-md lint TASKS.md` and
 `npx -y @tasks-md/cli doctor`). Ask me whether I want to use tasks.md or
 contribute to it, fix each failing doctor line, and tell me what you did.
 If Node isn't available, write the files directly from
@@ -213,7 +212,7 @@ Nine commands take a fresh repo from zero to a queue an agent can pick from. Out
 
 6. **Validate the queue against the spec.**
    ```bash
-   npx -y @tasks-md/lint TASKS.md     # → Checked 1 file(s), found 0 error(s)
+   tasks-md lint TASKS.md     # → Checked 1 file(s), found 0 error(s)
    ```
 
 7. **Check queue health.**
@@ -303,7 +302,7 @@ See the [full specification](spec.md) for all rules and edge cases.
 
 ## Backends
 
-`TASKS.md` (local markdown) is the default, zero-infra backend. The same task template, parser, CLI, and skills can target another **backend**. A repo declares exactly one: `task_backend:` in `Agentfile.yaml` (or `.agents/tasks.config.yaml`, or `backend` in `.tasksmd.json`). Two declarations that disagree, or tasks left in `TASKS.md` under an issue backend, fail `tasks-lint` ([`spec.md` § Task backends](spec.md#task-backends)):
+`TASKS.md` (local markdown) is the default, zero-infra backend. The same task template, parser, CLI, and skills can target another **backend**. A repo declares exactly one: `task_backend:` in `Agentfile.yaml` (or `.agents/tasks.config.yaml`, or `backend` in `.tasksmd.json`). Two declarations that disagree, or tasks left in `TASKS.md` under an issue backend, fail `tasks-md lint` ([`spec.md` § Task backends](spec.md#task-backends)):
 
 | Backend | Capability | Use it when |
 |---|---|---|
@@ -452,7 +451,7 @@ Quick examples:
 npx @tasks-md/cli pick                          # pick highest-priority unblocked non-standing task
 npx @tasks-md/cli list --unclaimed --unblocked  # list every pickable task
 npx @tasks-md/cli stats                         # queue overview and throughput
-npx @tasks-md/lint TASKS.md                     # validate against spec (separate package)
+tasks-md lint TASKS.md                     # validate against spec (native binary)
 npx @tasks-md/cli sync github --merge           # sync GitHub Issues into TASKS.md
 ```
 
@@ -473,14 +472,14 @@ gh issue view 12 --json body --jq .body | tasks-md check-issue - # exit 1: print
 
 ### Linter
 
-For offline validation without Node.js, install [the native binary](native/tasks-md/) and run `tasks-md lint TASKS.md`. The `lint-tasks` skill passes all queues together to catch duplicate IDs across files.
+For file checks, `tasks watch` and generated hooks, install [the native binary](native/tasks-md/) and run `tasks-md lint TASKS.md`. The `lint-tasks` skill passes all queues together to catch duplicate IDs across files.
 
-The [`@tasks-md/lint`](packages/lint/) CLI validates TASKS.md files against the spec — checks structure, priority ordering, ID format, duplicate IDs, dangling blocker references, and tag casing. Directory targets include direct `.md` files and nested `TASKS.md` files for monorepos.
+The native linter checks structure, priority ordering, ID format, duplicate IDs and dangling blocker references. Directory targets include direct `.md` files and nested `TASKS.md` files for monorepos.
 
 ```bash
-npx @tasks-md/lint TASKS.md           # lint one file
-npx @tasks-md/lint TASKS.md examples/ # lint multiple files/directories
-npx @tasks-md/lint --fix TASKS.md     # auto-fix (removes completed tasks)
+tasks-md lint TASKS.md           # lint one file
+tasks-md lint TASKS.md examples/ # lint multiple files/directories
+tasks-md lint --fix TASKS.md     # auto-fix (removes completed tasks)
 ```
 
 ### GitHub Action
@@ -581,7 +580,7 @@ A **fleet** is a team of machines, each running parallel agents. For a fleet tha
 
 No. Remove them. Git log is your history.
 
-Keeping completed tasks in the file adds noise and makes it harder for agents to scan the queue. The spec enforces this — `@tasks-md/lint` will flag checked-off tasks as errors.
+Keeping completed tasks in the file adds noise and makes it harder for agents to scan the queue. The spec enforces this — `tasks-md lint` will flag checked-off tasks as errors.
 
 ### How does TASKS.md relate to AGENTS.md?
 
@@ -597,12 +596,11 @@ They're companions. AGENTS.md tells agents how your project works (build command
 
 ## Releasing
 
-All npm packages in [`packages/`](packages/) share a single version and are published together:
+The parser and CLI in [`packages/`](packages/) share a single version and are published together:
 
 | Package | npm |
 |---------|-----|
 | [`@tasks-md/parser`](packages/parser/) | [![npm](https://img.shields.io/npm/v/@tasks-md/parser)](https://www.npmjs.com/package/@tasks-md/parser) |
-| [`@tasks-md/lint`](packages/lint/) | [![npm](https://img.shields.io/npm/v/@tasks-md/lint)](https://www.npmjs.com/package/@tasks-md/lint) |
 | [`@tasks-md/cli`](packages/cli/) | [![npm](https://img.shields.io/npm/v/@tasks-md/cli)](https://www.npmjs.com/package/@tasks-md/cli) |
 
 ### How to release

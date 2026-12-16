@@ -2,8 +2,8 @@
 
 > I want every task to be clear enough that agents complete it autonomously — no follow-up questions, no guessing.
 
-- **Metric**: `acceptance_share` in [docs/metrics.md](../metrics.md): root `TASKS.md` files that define done with `**Acceptance**`; goal ≥ 25% by 2027-06-30. Guard: open tasks in this repo missing a rule-#9 field: 0 (`node packages/lint/dist/cli.js --require-prereg TASKS.md`).
-- **Tests**: lint fixture tests, not e2e, because this story is writing guidance: `packages/lint/src/lint.test.ts` ("passes a file with metadata", "fails on a bare metadata field without the list dash"), `packages/lint/src/rule9.test.ts` ("identifies missing fields by name", "treats **Acceptance** as equivalent to **Success**")
+- **Metric**: `acceptance_share` in [docs/metrics.md](../metrics.md): root `TASKS.md` files that define done with `**Acceptance**`; goal ≥ 25% by 2027-06-30. Guard: open tasks in this repo missing a rule-#9 field: 0 (`tasks-md lint --require-prereg TASKS.md`).
+- **Tests**: lint fixture tests, not e2e, because this story is writing guidance: `packages/cli/test/lint/lint.test.ts` ("passes a file with metadata", "fails on a bare metadata field without the list dash"), `packages/cli/test/lint/rule9.test.ts` ("identifies missing fields by name", "treats **Acceptance** as equivalent to **Success**")
 
 ## The Principle
 
@@ -120,7 +120,7 @@ cat > TASKS.md <<'EOF'
 - [ ] Fix typo in README
 EOF
 npx -y @tasks-md/cli pick                    # picks the first P1 task
-npx -y @tasks-md/lint TASKS.md               # exits 0 — both shapes are valid
+tasks-md lint TASKS.md               # exits 0 — both shapes are valid
 cd .. && rm -rf tmp-tasks-demo
 ```
 

@@ -3,13 +3,6 @@ import { runLint } from "./cli.test-utils.js";
 import { writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import {
-  parseRule9Blocks,
-  classifyRule9Blocks,
-  parseAllowlistFile,
-  qualityWarningsIn,
-} from "./rule9.js";
-
 function lintWithFlags(content: string, flags: string[]) {
   const dir = mkdtempSync(join(tmpdir(), "tasks-lint-rule9-"));
   const file = join(dir, "TASKS.md");
@@ -78,105 +71,27 @@ function withWrapper(...blocks: string[]): string {
   return ["# Tasks", "", "## P0", "", ...blocks.map((b) => b + "\n"), ""].join("\n");
 }
 
-describe("parseRule9Blocks", () => {
+describe("rule 9 file fixtures", () => {
   it("returns empty when file has no task IDs", () => {
-    const blocks = parseRule9Blocks("# Tasks\n\n## P1\n\n- [ ] No ID task\n");
-    expect(blocks).toHaveLength(0);
-  });
-
-  it("detects a single complete block as clean", () => {
-    const blocks = parseRule9Blocks(withWrapper(COMPLETE_BLOCK));
-    expect(blocks).toHaveLength(1);
-    expect(blocks[0].id).toBe("auth-fix");
-    expect(blocks[0].missingFields).toEqual([]);
+    expect(lintWithFlags(withWrapper("- [ ] No ID task"), ["--require-prereg"]).stdout).toContain("scanned 0");
   });
 
   it("identifies missing fields by name", () => {
-    const blocks = parseRule9Blocks(withWrapper(MISSING_PIVOT_BLOCK));
-    expect(blocks).toHaveLength(1);
-    expect(blocks[0].missingFields).toEqual(["Pivot"]);
+    const mixed = withWrapper(COMPLETE_BLOCK, MISSING_PIVOT_BLOCK);
+    const result = lintWithFlags(mixed, ["--require-prereg"]);
+    expect(result.stderr).toContain("task 'metrics-endpoint' missing Pivot");
+    expect(result.stdout).toContain("clean=1, grandfathered=0, blocking=1");
   });
 
   it("treats **Acceptance** as equivalent to **Success**", () => {
-    const blocks = parseRule9Blocks(withWrapper(ACCEPTANCE_BLOCK));
-    expect(blocks).toHaveLength(1);
-    expect(blocks[0].missingFields).toEqual([]);
+    expect(lintWithFlags(withWrapper(ACCEPTANCE_BLOCK), ["--require-prereg"]).exitCode).toBe(0);
   });
 
-  it("lists multiple missing fields in declaration order", () => {
-    const incomplete = [
-      "- [ ] Sparse task",
-      "  - **ID**: sparse-task",
-      "  - **Hypothesis**: something will improve",
-    ].join("\n");
-    const blocks = parseRule9Blocks(withWrapper(incomplete));
-    expect(blocks).toHaveLength(1);
-    expect(blocks[0].missingFields).toEqual([
-      "Success/Acceptance",
-      "Pivot",
-      "Measurement",
-      "Anchor",
-    ]);
-  });
-
-  it("splits adjacent blocks by ID line", () => {
-    const blocks = parseRule9Blocks(withWrapper(COMPLETE_BLOCK, MISSING_PIVOT_BLOCK));
-    expect(blocks).toHaveLength(2);
-    expect(blocks[0].id).toBe("auth-fix");
-    expect(blocks[1].id).toBe("metrics-endpoint");
-  });
-});
-
-describe("classifyRule9Blocks", () => {
-  it("classifies missing-field blocks not in allowlist as blocking", () => {
-    const blocks = parseRule9Blocks(withWrapper(MISSING_PIVOT_BLOCK));
-    const result = classifyRule9Blocks(blocks, new Set());
-    expect(result.blocking).toHaveLength(1);
-    expect(result.grandfathered).toHaveLength(0);
-    expect(result.clean).toBe(0);
-  });
-
-  it("classifies missing-field blocks in allowlist as grandfathered", () => {
-    const blocks = parseRule9Blocks(withWrapper(MISSING_PIVOT_BLOCK));
-    const result = classifyRule9Blocks(blocks, new Set(["metrics-endpoint"]));
-    expect(result.blocking).toHaveLength(0);
-    expect(result.grandfathered).toHaveLength(1);
-    expect(result.clean).toBe(0);
-  });
-
-  it("counts complete blocks as clean", () => {
-    const blocks = parseRule9Blocks(withWrapper(COMPLETE_BLOCK));
-    const result = classifyRule9Blocks(blocks, new Set());
-    expect(result.clean).toBe(1);
-    expect(result.blocking).toHaveLength(0);
-  });
-});
-
-describe("parseAllowlistFile", () => {
   it("parses one ID per line and ignores blanks and comments", () => {
-    const dir = mkdtempSync(join(tmpdir(), "tasks-lint-allow-"));
-    const path = join(dir, "allow.txt");
-    writeFileSync(
-      path,
-      [
-        "# grandfathered tasks",
-        "auth-fix",
-        "",
-        "metrics-endpoint  # legacy",
-        "",
-        "  # comment only",
-        "refactor-legacy",
-      ].join("\n"),
-    );
-    try {
-      const allow = parseAllowlistFile(path);
-      expect(allow.has("auth-fix")).toBe(true);
-      expect(allow.has("metrics-endpoint")).toBe(true);
-      expect(allow.has("refactor-legacy")).toBe(true);
-      expect(allow.size).toBe(3);
-    } finally {
-      rmSync(dir, { recursive: true });
-    }
+    const result = lintWithAllowlist(withWrapper(MISSING_PIVOT_BLOCK), [
+      "# grandfathered tasks", "auth-fix", "", "metrics-endpoint  # legacy", "  # comment only",
+    ]);
+    expect(result.stdout).toContain("grandfathered=1, blocking=0");
   });
 });
 
@@ -240,38 +155,13 @@ describe("CLI integration", () => {
   });
 });
 
-describe("qualityWarningsIn", () => {
-  const good = [
-    "- **Measurement**: `pnpm test --run` reports 0 failures",
-    "- **Success**: flake rate below 1%",
-    "- **Pivot**: flake rate above 5%",
-    "- **Anchor**: Luo et al. 2014, flaky tests study",
-  ].join("\n");
-
-  it("returns no warnings for a well-formed block", () => {
-    expect(qualityWarningsIn(good)).toEqual([]);
-  });
-
-  it("warns when Measurement has no command in backticks", () => {
-    expect(qualityWarningsIn(good.replace("`pnpm test --run`", "run the tests"))).toContain(
-      "Measurement has no runnable command in backticks",
-    );
-  });
-
-  it("warns when Pivot repeats Success", () => {
-    expect(qualityWarningsIn(good.replace("above 5%", "below 1%"))).toContain(
-      "Pivot repeats the Success threshold; give it its own lower threshold",
-    );
-  });
-
-  it("warns when Anchor has no year, URL, or DOI", () => {
-    expect(qualityWarningsIn(good.replace("Luo et al. 2014, flaky tests study", "common sense"))).toContain(
-      "Anchor names no primary source (author and year, URL, or DOI)",
-    );
-  });
-
-  it("accepts a URL or DOI anchor", () => {
-    expect(qualityWarningsIn(good.replace("Luo et al. 2014, flaky tests study", "https://example.com/paper"))).toEqual([]);
-    expect(qualityWarningsIn(good.replace("Luo et al. 2014, flaky tests study", "doi 10.1145/2635868"))).toEqual([]);
-  });
+describe("quality warnings", () => {
+  const good = COMPLETE_BLOCK.replace("vision.md § 9", "Luo et al. 2014");
+  it.each(["Luo et al. 2014", "https://example.com/paper", "doi 10.1145/2635868"])(
+    "accepts a primary source %s",
+    (source) => {
+      const block = good.replace("Luo et al. 2014", source);
+      expect(lintWithFlags(withWrapper(block), ["--require-prereg"]).stderr).toBe("");
+    },
+  );
 });

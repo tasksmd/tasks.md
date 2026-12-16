@@ -27,7 +27,7 @@ section headers and bullet shapes intact. -->
 npm run build
 npm test
 npm run lint
-npx -y @tasks-md/lint TASKS.md
+tasks-md lint TASKS.md
 ```
 
 ## Verification

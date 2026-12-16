@@ -25,7 +25,7 @@ if (result) {
 }
 ```
 
-`@tasks-md/cli` and `@tasks-md/lint` both call into this package — they share one parser and one pick algorithm so behavior cannot drift across surfaces.
+The `tasks` CLI uses this parser. The native linter parses only the fields it validates.
 
 ## API
 
@@ -103,7 +103,7 @@ interface PickResult {
 - [Specification](../../spec.md) — the canonical TASKS.md format
 - [Root README](../../README.md) — project overview and quick start
 - [`@tasks-md/cli`](../cli/) — CLI built on this parser
-- [`@tasks-md/lint`](../lint/) — linter built on this parser
+- [`tasks-md lint`](../../native/tasks-md/) — native file validator
 
 ## License
 

@@ -7,14 +7,14 @@
 # Prerequisites:
 #   npm adduser   (authenticate first)
 #
-# Order: @tasks-md/parser → @tasks-md/lint → @tasks-md/cli
+# Order: @tasks-md/parser → @tasks-md/cli
 
 set -euo pipefail
 
 DRY_RUN=false
 [ "${1:-}" = "--dry-run" ] && DRY_RUN=true
 
-PACKAGES=(parser lint cli)
+PACKAGES=(parser cli)
 
 echo "Publishing all packages to npm..."
 echo ""

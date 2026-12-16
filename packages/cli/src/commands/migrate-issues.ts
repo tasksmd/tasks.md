@@ -154,7 +154,7 @@ export async function runMigrateToIssues(
     lines.push(`  [${issue.priority}] ${issue.title}${note}`);
   }
   lines.push(
-    "Next: add `task_backend: github-issues` to Agentfile.yaml, delete TASKS.md, and run `tasks-lint TASKS.md` to confirm one source.",
+    "Next: add `task_backend: github-issues` to Agentfile.yaml, remove the migrated tasks, run `tasks-md lint TASKS.md`, then delete the empty file.",
   );
   return {
     applied: Boolean(options.apply),

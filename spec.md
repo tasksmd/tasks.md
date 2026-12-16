@@ -567,7 +567,7 @@ label: tasks.md    # optional marker label
 **One source per repo.** A repo MUST NOT keep tasks in two places. Tools enforce this:
 
 - Two declarations that name different backends are an error (`Conflicting task backend declarations`).
-- When the backend is `github-issues` or `jira`, the root `TASKS.md` MUST hold no tasks. Delete it, or keep only the `# Tasks` heading. `tasks-lint` fails otherwise. (`git-native` keeps a generated `TASKS.md` snapshot; that is allowed.)
+- When the backend is `github-issues` or `jira`, the root `TASKS.md` MUST hold no tasks. Delete it, or keep only the `# Tasks` heading. `tasks-md lint` fails otherwise. (`git-native` keeps a generated `TASKS.md` snapshot; that is allowed.)
 
 **Which to pick.** `tasks-md` is the zero-setup default for a solo or offline queue. Choose `git-native` the moment a repo has **more than one writer** — multiple contributors, or a fleet of machines each running parallel agents — so concurrent claims resolve by git ref-CAS instead of colliding on `TASKS.md` (see [Fleet coordination](#fleet-coordination)). Choose `github-issues` when the team already lives in a tracker, or when parallel agents keep conflicting on the file. Converting a file-backed queue is `tasks migrate` (dry-run by default): `--to git-native` (then `tasks fleet init`) or `--to github-issues`. Leaving git-native: `rm .tasksmd.json` plus `git update-ref -d refs/heads/tasks-claims`.
 
@@ -608,7 +608,7 @@ A Jira ticket carries the same template:
 | claim | ticket **assignee** |
 | completion | moving the ticket to a done status |
 
-Declare it with `task_backend: jira` and `jira_project: KEY`. tasks.md has no live Jira client yet: the CLI refuses task operations on a `jira` repo with a clear message, and `tasks sync jira` pulls tickets into a read view. The declaration still makes Jira the repo's one source, so `tasks-lint` fails if tasks remain in `TASKS.md`.
+Declare it with `task_backend: jira` and `jira_project: KEY`. tasks.md has no live Jira client yet: the CLI refuses task operations on a `jira` repo with a clear message, and `tasks sync jira` pulls tickets into a read view. The declaration still makes Jira the repo's one source, so `tasks-md lint` fails if tasks remain in `TASKS.md`.
 
 ### Backend-aware commands
 
@@ -645,7 +645,7 @@ Every mutation reduces to one of eight **backend-neutral operations**. Each maps
 
 **Verification after a mutation.** Whichever operation an agent runs, it confirms the result before reporting done:
 
-- **File backend** — `npx -y @tasks-md/lint TASKS.md` exits 0 (the file is the state, so lint is the check).
+- **File backend** — `tasks-md lint TASKS.md` exits 0 (the file is the state, so lint is the check).
 - **Git-native backend** — the appended event folds into the expected state and `render()` is byte-idempotent for that log (see [Fleet coordination](#fleet-coordination)); a stale generated `TASKS.md` snapshot is cosmetic and never blocks the operation.
 
 ## Fleet coordination
