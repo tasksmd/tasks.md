@@ -98,7 +98,7 @@ Full policy: [docs/editing-rules.md](docs/editing-rules.md#task-queue-policy).
 - The backend is read from `Agentfile.yaml` `task_backend:`, `.agents/tasks.config.yaml`, and `.tasksmd.json` (`packages/parser/src/backend-declaration.ts`). Keep them in agreement; lint fails otherwise.
 - `.agents/requirements.yaml` maps each agentbrew new-project area to the file that meets it. Change a mapped file, keep the map true.
 - Inside this repo, `npx @tasks-md/cli` resolves the unbuilt local package. Run `npm run build`, then `node packages/cli/dist/cli.js`.
-- A skill is `skills/<name>/SKILL.md` with `name` and `description` front matter and at least 3 lines of steps. The agentbrew revamp check reads every folder, and on the github-issues backend it needs a line that starts with `gh issue`.
+- A skill is `skills/<name>/SKILL.md` with `name` and `description` front matter and at least 3 lines of steps. `npm run lint:skills` checks that shape and that every `gh issue` command in a skill uses flags the installed `gh` knows. The agentbrew revamp check also needs one line that starts with `gh issue`.
 - The owner's global gitignore lists `TASKS.md`. Fixture git repos in tests need `GIT_CONFIG_GLOBAL=/dev/null`.
 - In the agent sandbox, git push, ssh, and `npm ci` network access can fail. Run them outside the sandbox.
 - CI may install through a lagging registry mirror. Release, OIDC, and ruleset traps: [docs/release-and-ci.md](docs/release-and-ci.md).

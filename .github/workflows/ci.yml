@@ -63,6 +63,9 @@ jobs:
       - name: Check docs contract
         run: npm run lint:docs-contract
 
+      - name: Check skill folders and their gh commands
+        run: npm run lint:skills
+
       - name: Test the changelog generator
         run: npm run lint:changelog
 
