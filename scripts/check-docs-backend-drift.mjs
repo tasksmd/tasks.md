@@ -2,9 +2,9 @@
 // Mechanical guard against backend-drift in docs (task: docs-drift-agent-owned-task-model).
 //
 // The vision is backend-scoped: file-backend mechanics ("append `(@agent)`",
-// "edit TASKS.md directly") are NOT the universal rule — in a generated backend
-// (git-native / github-issues) `TASKS.md` is a generated snapshot mutated through
-// the CLI/MCP. This script fails when a doc presents a file-backend mechanic as a
+// "edit TASKS.md directly") are NOT the universal rule — in the git-native backend
+// `TASKS.md` is a generated snapshot mutated through the CLI, and the
+// github-issues backend has no `TASKS.md` at all (agents run `gh issue`). This script fails when a doc presents a file-backend mechanic as a
 // universal instruction OUTSIDE a file-backend context, so the docs can't silently
 // regress.
 //
@@ -47,11 +47,12 @@ function scanFiles() {
     "AGENTS.md",
     "CONTRIBUTING.md",
     "spec.md",
-    "commands/README.md",
-    "commands/next-task.md",
-    "commands/lint-tasks.md",
-    "commands/setup.md",
-    "commands/migrate.md",
+    "skills/README.md",
+    "skills/next-task/SKILL.md",
+    "skills/task-ops/SKILL.md",
+    "skills/lint-tasks/SKILL.md",
+    "skills/setup/SKILL.md",
+    "skills/migrate/SKILL.md",
     "docs/release-and-ci.md",
     "docs/task-policy-snippet.md",
     "docs/editing-rules.md",
@@ -63,7 +64,7 @@ function scanFiles() {
       if (entry.endsWith(".md")) files.push(join("docs", "user-stories", entry));
     }
   }
-  for (const pkg of ["cli", "mcp", "parser", "lint", "conformance"]) {
+  for (const pkg of ["cli", "parser", "lint", "conformance"]) {
     files.push(join("packages", pkg, "README.md"));
   }
   return files.filter((rel) => existsSync(join(ROOT, rel)));

@@ -308,19 +308,19 @@
           <tbody>
           <tr>
             <td>Claude Code</td>
-            <td><code>cp -r commands/claude/skills/next-task .claude/skills/</code></td>
+            <td><code>cp -r skills/* .claude/skills/</code></td>
           </tr>
           <tr>
             <td>Codex</td>
-            <td><code>cp -r commands/codex/skills/next-task .agents/skills/</code></td>
+            <td><code>cp -r skills/* .agents/skills/</code></td>
           </tr>
           <tr>
             <td>Cursor</td>
-            <td><code>cp commands/cursor/next-task.md .cursor/commands/</code></td>
+            <td><code>cp -r skills/* .cursor/skills/</code></td>
           </tr>
           <tr>
             <td>Gemini CLI</td>
-            <td><code>cp commands/gemini/next-task.toml .gemini/commands/</code></td>
+            <td><code>cp -r skills/* .gemini/skills/</code></td>
           </tr>
           </tbody>
         </table>
@@ -356,7 +356,7 @@ Add more tasks             →     ...keeps draining the queue</code></pre>
     <div class="container">
       <h2>Tooling</h2>
       <dl class="ledger ledger--2">
-        <div><dt>MCP Server</dt><dd><a href="https://www.npmjs.com/package/tasks-mcp">tasks-mcp</a> lets MCP-compatible agents (Claude Code, Cursor, Windsurf) manage TASKS.md files programmatically: list, claim, complete, and add tasks without file parsing.</dd></div>
+        <div><dt>Skills</dt><dd><a href="https://github.com/tasksmd/tasks.md/tree/main/skills">Plain skill folders</a> (<code>skills/&lt;name&gt;/SKILL.md</code>) that every agent loads as is: work the queue, run one task operation, review, lint, migrate, and set up. On GitHub issues they run <code>gh issue</code> directly.</dd></div>
         <div><dt>Linter</dt><dd><a href="https://www.npmjs.com/package/@tasks-md/lint">@tasks-md/lint</a> validates TASKS.md files against the spec: checks structure, priority ordering, ID format, duplicate IDs, and dangling blocker references. Add it to CI.</dd></div>
       </dl>
     </div>
@@ -457,7 +457,7 @@ Add more tasks             →     ...keeps draining the queue</code></pre>
         <li><a href="https://github.com/tasksmd/tasks.md">GitHub</a></li>
         <li><a href="https://github.com/tasksmd/tasks.md/blob/main/spec.md">Spec</a></li>
         <li><a href="https://github.com/tasksmd/tasks.md/tree/main/examples">Examples</a></li>
-        <li><a href="https://github.com/tasksmd/tasks.md/tree/main/mcp">MCP Server</a></li>
+        <li><a href="https://github.com/tasksmd/tasks.md/tree/main/skills">Skills</a></li>
         <li><a href="https://github.com/tasksmd/tasks.md/tree/main/lint">Linter</a></li>
         <li><a href="blog/why-your-ai-agent-needs-a-backlog.md">Blog</a></li>
       </ul>

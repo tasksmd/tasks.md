@@ -130,7 +130,6 @@ Grandfathered blocks still surface in the count so the operator can see remainin
 - [Root README](../../README.md) — project overview and quick start
 - [`@tasks-md/cli`](../cli/) — `tasks watch --fix` reuses this lint backend
 - [`@tasks-md/parser`](../parser/) — shared parser the linter calls
-- [`tasks-mcp`](../mcp/) — MCP server for read/write access
 - [User story 01](../../docs/user-stories/01-agents-know-what-to-work-on.md) — lint rule reference in context
 
 ## License

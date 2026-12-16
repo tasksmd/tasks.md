@@ -4,11 +4,10 @@
 [![npm @tasks-md/parser](https://img.shields.io/npm/v/@tasks-md/parser?label=parser)](https://www.npmjs.com/package/@tasks-md/parser)
 [![npm @tasks-md/lint](https://img.shields.io/npm/v/@tasks-md/lint?label=lint)](https://www.npmjs.com/package/@tasks-md/lint)
 [![npm @tasks-md/cli](https://img.shields.io/npm/v/@tasks-md/cli?label=cli)](https://www.npmjs.com/package/@tasks-md/cli)
-[![npm tasks-mcp](https://img.shields.io/npm/v/tasks-mcp?label=mcp)](https://www.npmjs.com/package/tasks-mcp)
 
 A lightweight spec for AI agent task queues — the companion to [AGENTS.md](https://agents.md/).
 
-**[Website](https://tasksmd.github.io/tasks.md/)** · **[Spec](spec.md)** · **[Examples](examples/)** · **[MCP Server](packages/mcp/)** · **[Linter](packages/lint/)**
+**[Website](https://tasksmd.github.io/tasks.md/)** · **[Spec](spec.md)** · **[Examples](examples/)** · **[Skills](skills/)** · **[Linter](packages/lint/)**
 
 AGENTS.md tells agents *how* to work. TASKS.md tells them *what* to work on.
 
@@ -101,7 +100,7 @@ Two ways to add TASKS.md to a repo. Both are idempotent — safe to re-run, they
 
 ### 1. Give your agent the prompt
 
-The prompt at the top of this page works in any agent (Claude Code, Cursor, Codex, Gemini CLI). It scaffolds the queue, wires up `AGENTS.md`, installs the agent's own `/next-task` command, verifies, and reports back. The agent follows [INSTALL.md](INSTALL.md). The same steps ship as a `/setup` command for every supported agent — see [`commands/setup.md`](commands/setup.md).
+The prompt at the top of this page works in any agent (Claude Code, Cursor, Codex, Gemini CLI). It scaffolds the queue, wires up `AGENTS.md`, installs the agent's own skills, verifies, and reports back. The agent follows [INSTALL.md](INSTALL.md). The same steps ship as the `setup` skill for every supported agent — see [`skills/setup/SKILL.md`](skills/setup/SKILL.md).
 
 ### 2. Or run this single command
 
@@ -109,7 +108,7 @@ The prompt at the top of this page works in any agent (Claude Code, Cursor, Code
 npx @tasks-md/cli init --install
 ```
 
-Creates `TASKS.md`, adds (or creates) a `## Task Management` section in `AGENTS.md`, installs the `/next-task` command for every agent it detects in the repo, and ends by running `tasks doctor`, which prints a `fix:` command under any problem. Drop the `npx` prefix after a global `npm install -g @tasks-md/cli`. Running a **fleet** — a team of machines each driving parallel agents on one queue? Also run `tasks fleet init` to switch to the collision-free [git-native backend](spec.md#fleet-coordination).
+Creates `TASKS.md`, adds (or creates) a `## Task Management` section in `AGENTS.md`, installs the task skills (`next-task`, `task-ops`, …) for every agent it detects in the repo, and ends by running `tasks doctor`, which prints a `fix:` command under any problem. Drop the `npx` prefix after a global `npm install -g @tasks-md/cli`. Running a **fleet** — a team of machines each driving parallel agents on one queue? Also run `tasks fleet init` to switch to the collision-free [git-native backend](spec.md#fleet-coordination).
 
 Working on tasks.md itself? `bash scripts/setup.sh` installs, builds, tests, and lints this repo, then runs `tasks doctor` ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
@@ -180,7 +179,7 @@ Nine commands take a fresh repo from zero to a queue an agent can pick from. Out
    ```
    Prints `✓ Created TASKS.md` and `✓ Created AGENTS.md with Task Management section`.
 
-3. **Install the `/next-task` command for your agent** — auto-detects from agent dirs (`.claude/`, `.cursor/`, `.agents/`, etc.). See [story 3 → Auto-detect algorithm](docs/user-stories/03-agents-work-through-queue.md#auto-detect-algorithm) for the full table.
+3. **Install the task skills for your agent** — auto-detects from agent dirs (`.claude/`, `.cursor/`, `.agents/`, etc.). See [story 3 → Auto-detect algorithm](docs/user-stories/03-agents-work-through-queue.md#auto-detect-algorithm) for the full table.
    ```bash
    npx -y @tasks-md/cli install
    ```
@@ -304,7 +303,7 @@ See the [full specification](spec.md) for all rules and edge cases.
 
 ## Backends
 
-`TASKS.md` (local markdown) is the default, zero-infra backend. The same task template, parser, CLI, and MCP surface can target another **backend**. A repo declares exactly one: `task_backend:` in `Agentfile.yaml` (or `.agents/tasks.config.yaml`, or `backend` in `.tasksmd.json`). Two declarations that disagree, or tasks left in `TASKS.md` under an issue backend, fail `tasks-lint` ([`spec.md` § Task backends](spec.md#task-backends)):
+`TASKS.md` (local markdown) is the default, zero-infra backend. The same task template, parser, CLI, and skills can target another **backend**. A repo declares exactly one: `task_backend:` in `Agentfile.yaml` (or `.agents/tasks.config.yaml`, or `backend` in `.tasksmd.json`). Two declarations that disagree, or tasks left in `TASKS.md` under an issue backend, fail `tasks-lint` ([`spec.md` § Task backends](spec.md#task-backends)):
 
 | Backend | Capability | Use it when |
 |---|---|---|
@@ -359,12 +358,12 @@ Or copy manually into your project (commit it so your team gets it too):
 
 | Agent | Install |
 |-------|---------|
-| Claude Code | `cp -r commands/claude/skills/next-task .claude/skills/` |
-| Codex | `cp -r commands/codex/skills/next-task .agents/skills/` |
-| Cursor | `cp commands/cursor/next-task.md .cursor/commands/` |
-| Gemini CLI | `cp commands/gemini/next-task.toml .gemini/commands/` |
+| Claude Code | `cp -r skills/* .claude/skills/` |
+| Codex | `cp -r skills/* .agents/skills/` |
+| Cursor | `cp -r skills/* .cursor/skills/` |
+| Gemini CLI | `cp -r skills/* .gemini/skills/` |
 
-All paths are **project-local** (inside your repo). See [commands/](commands/) for source files and format details.
+All paths are **project-local** (inside your repo). Every agent gets the same plain folders; see [skills/](skills/) for what each skill does.
 
 Windsurf and Devin variants were removed on 2026-10-08.
 
@@ -438,14 +437,13 @@ The [`@tasks-md/cli`](packages/cli/) provides task queue management — pick tas
 | Command | What it does |
 |---------|-------------|
 | `tasks init` | Scaffold TASKS.md + AGENTS.md in the current repo |
-| `tasks install` | Install `/next-task` for detected agents (Claude Code, Cursor, Codex, etc.) |
+| `tasks install` | Install the task skills for detected agents (Claude Code, Cursor, Codex, etc.) |
 | `tasks pick` | Pick the highest-priority unblocked, unclaimed, non-standing-loop task (`--json` for scripts) |
-| `tasks list` | List every task matching filters — CLI counterpart of MCP `list_tasks` (`--json` for scripts) |
+| `tasks list` | List every task matching filters (`--json` for scripts) |
 | `tasks watch` | Watch TASKS.md files and auto-lint on save (`--fix` auto-corrects on save) |
 | `tasks stats` | Show queue overview and throughput from git history (`--json` for scripts) |
 | `tasks diff` | Show queue changes since a git ref (`--json` for scripts) |
 | `tasks sync <provider>` | Sync issues from `github`, `jira`, or `linear` |
-| `tasks generate-commands` | Regenerate agent command variants from canonical sources |
 | `tasks telemetry` | Anonymous usage counts: `status`, `on`, `off`, `send --dry-run` ([what is sent](docs/observability.md#field-telemetry)) |
 
 Quick examples:
@@ -460,24 +458,9 @@ npx @tasks-md/cli sync github --merge           # sync GitHub Issues into TASKS.
 
 Run `npx @tasks-md/cli <command> --help` for full options on any command.
 
-### MCP Server
+### Task operations in skills
 
-The [`tasks-mcp`](packages/mcp/) server lets any MCP-compatible agent manage TASKS.md files programmatically — list, pick, target exact IDs, claim, unclaim, complete, and add tasks without file parsing.
-
-Use `pick_task` for both queue mode and targeted mode. With no `task_id`, it walks P0→P3 and returns the best unblocked, unclaimed task using the same auto-pick rules as the CLI, including skipping `standing-loop` tasks. With `task_id`, it bypasses queue ordering, looks for one exact `**ID**`, and returns a structured status for `missing`, `duplicate`, `already_claimed`, `blocked`, `ready`, `resumed`, or `claimed`. Pass `agent_name` to claim an actionable target or resume a target already claimed by that same agent.
-
-This composes with `/next-task <task-id>` and standing loops like `standing-audit-gap-loop` without custom file parsing.
-
-```json
-{
-  "mcpServers": {
-    "tasks": {
-      "command": "npx",
-      "args": ["tasks-mcp"]
-    }
-  }
-}
-```
+The [`task-ops`](skills/task-ops/SKILL.md) skill runs one task operation — list, pick, claim, release, complete, add, enrich — on the backend the repo declares. On the file and git-native backends it calls the `tasks` CLI. On GitHub issues it runs `gh issue` directly, for example `gh issue edit <n> --add-assignee @me` to claim. It replaces the old `tasks-mcp` server; the published npm package stays as it is but gets no new releases.
 
 ### Linter
 
@@ -610,7 +593,6 @@ All npm packages in [`packages/`](packages/) share a single version and are publ
 | [`@tasks-md/parser`](packages/parser/) | [![npm](https://img.shields.io/npm/v/@tasks-md/parser)](https://www.npmjs.com/package/@tasks-md/parser) |
 | [`@tasks-md/lint`](packages/lint/) | [![npm](https://img.shields.io/npm/v/@tasks-md/lint)](https://www.npmjs.com/package/@tasks-md/lint) |
 | [`@tasks-md/cli`](packages/cli/) | [![npm](https://img.shields.io/npm/v/@tasks-md/cli)](https://www.npmjs.com/package/@tasks-md/cli) |
-| [`tasks-mcp`](packages/mcp/) | [![npm](https://img.shields.io/npm/v/tasks-mcp)](https://www.npmjs.com/package/tasks-mcp) |
 
 ### How to release
 
@@ -660,7 +642,7 @@ We track work in our own [TASKS.md](TASKS.md). Contributions welcome — see [CO
 
 - Improve the [specification](spec.md)
 - Add [examples](examples/) for your stack
-- Add or improve [agent commands](commands/) for your tool
+- Add or improve [agent skills](skills/) for your tool
 - Report bugs or suggest features via [GitHub Issues](https://github.com/tasksmd/tasks.md/issues)
 
 This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).

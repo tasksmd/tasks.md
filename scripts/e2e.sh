@@ -19,7 +19,7 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/tasksmd-e2e.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/pkgs" "$work/prefix"
 
-for pkg in parser lint mcp cli; do
+for pkg in parser lint cli; do
   npm pack --silent --workspace "packages/$pkg" --pack-destination "$work/pkgs" >/dev/null
 done
 
@@ -31,7 +31,6 @@ done
 
 export TASKS_E2E_BIN="$work/prefix/node_modules/.bin/tasks"
 export TASKS_E2E_LINT_BIN="$work/prefix/node_modules/.bin/tasks-lint"
-export TASKS_E2E_MCP_BIN="$work/prefix/node_modules/.bin/tasks-mcp"
 
 if [ $# -gt 0 ]; then
   node --test "$@"

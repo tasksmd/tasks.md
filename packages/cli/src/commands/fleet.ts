@@ -223,17 +223,17 @@ export function runFleetInit(directory: string, options: FleetInitOptions = {}):
     result,
   );
 
-  // 3. Agent commands — reuse the existing installer (auto-detect or --agent).
+  // 3. Agent skills — reuse the existing installer (auto-detect or --agent).
   try {
     const installed = installCommands(directory, join(import.meta.dirname, "..", ".."), {
       all: options.all,
       agent: options.agent,
     });
     if (installed.installed.length > 0) {
-      result.lines.push(`Installed agent commands: ${installed.installed.join(", ")}.`);
+      result.lines.push(`Installed agent skills: ${installed.installed.join(", ")}.`);
     }
   } catch {
-    result.lines.push("⚠ Could not install agent commands (run `tasks install` manually).");
+    result.lines.push("⚠ Could not install agent skills (run `tasks install` manually).");
   }
 
   result.lines.unshift(

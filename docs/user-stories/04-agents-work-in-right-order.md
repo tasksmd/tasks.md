@@ -2,7 +2,7 @@
 
 > I want agents to respect dependencies automatically — no manual sequencing, no wasted work on blocked tasks.
 
-- **Metric**: `us04_pick_failures` in [docs/metrics.md](../metrics.md): share of MCP `pick_task` calls that fail in the local event log ([how to read it](../observability.md#per-story-outcome-rate)); goal 0%. Guard: blocked tasks picked in the e2e suite: 0.
+- **Metric**: `us04_pick_failures` in [docs/metrics.md](../metrics.md): share of failed non-`cli` US04 pick events in the local event log (no writer since the `tasks-mcp` server left; reads `(stub)`) ([how to read it](../observability.md#per-story-outcome-rate)); goal 0%. Guard: blocked tasks picked in the e2e suite: 0.
 - **Tests**: `tests/e2e/us04-agents-work-in-right-order.test.mjs` (happy: pick skips a blocked P1 and picks its blocker; error: a blocker cycle leaves nothing to pick)
 
 ## How It Works
@@ -71,7 +71,7 @@ Here, `api-schema` unblocks 3 tasks. `Add request logging` unblocks none. A smar
 
 ## The Actual Algorithm
 
-`pickBestTask()` in [`packages/parser/src/index.ts`](../../packages/parser/src/index.ts) is the source of truth for ordering. Both the CLI (`tasks pick`) and the MCP server (`pick_task`) call it directly, so behavior cannot drift. The algorithm:
+`pickBestTask()` in [`packages/parser/src/index.ts`](../../packages/parser/src/index.ts) is the source of truth for ordering. The CLI (`tasks pick`) calls it directly, and the `next-task` and `task-ops` skills use `tasks pick`, so behavior cannot drift. The algorithm:
 
 1. **Collect candidates** — every task in every discovered `TASKS.md`, then drop tasks that are claimed (`(@agent)`), blocked (non-empty `**Blocked**` OR a `**Blocked by**` ID still present in the queue), or marked with the `standing-loop` tag.
 2. **Tag preference** — if the caller passed `--tags backend, infra`, narrow to tasks with at least one matching tag. If no candidate matches, fall back to the full set (tags are a soft preference, not a hard filter — see [Story 05](05-separate-queues-per-member.md#tag-based-routing) for the contract).
@@ -83,7 +83,7 @@ Here, `api-schema` unblocks 3 tasks. `Add request logging` unblocks none. A smar
 
 A task is unblocked when **none** of its `**Blocked by**` IDs match a `**ID**:` value still present in any discovered `TASKS.md`. Removing the blocker's task block from the file is what flips the dependent from blocked to pickable — there is no separate "unblock" command. `**Blocked**:` (free-form text) blocks the task too, but it can only be cleared by a human or by the agent removing the line.
 
-This contract is pinned by unit tests in `packages/cli/src/cli.test.ts` (`pickBestTask` describe block) and `packages/mcp/src/tools.test.ts`. Any change to the ordering rules must update both test suites.
+This contract is pinned by unit tests in `packages/cli/src/cli.test.ts` (`pickBestTask` describe block). Any change to the ordering rules must update that suite.
 
 ## Chains
 

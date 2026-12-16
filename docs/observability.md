@@ -7,7 +7,7 @@ PostHog key: then anonymous usage counts are sent (see Field telemetry).
 ## Logs
 
 Every `tasks` command logs one `cli` `run` event (the command path, ok, time).
-The long-running parts log more: `tasks watch`, the `tasks-mcp` server, and
+The long-running parts log more: `tasks watch` and
 git-native claim operations (`tasks claim`, `heartbeat`, `unclaim`, `complete`,
 `cancel`, `update`).
 
@@ -27,8 +27,8 @@ dropped, not written.
 |---|---|
 | `ts` | ISO time |
 | `v` | schema version (`1`) |
-| `component` | `cli`, `watch`, `mcp`, or `claims` |
-| `event` | `run` (cli); `lint` (watch); the tool name (mcp); the operation (claims) |
+| `component` | `cli`, `watch`, or `claims` |
+| `event` | `run` (cli); `lint` (watch); the operation (claims) |
 | `ok` | `true` when the operation did what was asked |
 | `code` | the command path (cli, e.g. `fleet:init`); else an outcome code: `claimed`, `already_claimed`, `conflict`, `ok`, `tool_error`, `exception`, … |
 | `ms` | how long it took |
@@ -44,7 +44,9 @@ jq -c 'select(.ok == false)' ~/.local/state/tasks-md/events.jsonl | tail -20
 ### Per-story outcome rate
 
 Stories US03, US04, US05, and US07 use the share of failed events as their
-metric. For one story:
+metric. The metric counts `watch` and `claims` events, not plain `cli` run
+events. US04, US05, and US07 have no such writer since the `tasks-mcp` server
+was removed, so their rows read `(stub)`. For one story:
 
 ```bash
 jq -s --arg s US04 '[.[] | select(.story == $s)] | {calls: length, failed: (map(select(.ok | not)) | length)}' \
@@ -53,8 +55,7 @@ jq -s --arg s US04 '[.[] | select(.story == $s)] | {calls: length, failed: (map(
 
 The log is per machine and never leaves it, so each user reads their own rate.
 
-The writers are `packages/cli/src/events.ts` and its twin
-`packages/mcp/src/events.ts`. A test keeps the two identical.
+The writer is `packages/cli/src/events.ts`.
 
 ## Errors
 
@@ -68,14 +69,7 @@ breaks:
 |---|---|
 | `tasks watch` lint runs | [US01 Agents know what to work on](user-stories/01-agents-know-what-to-work-on.md) |
 | git-native claims (`claim`, `heartbeat`, `unclaim`, `complete`, `cancel`, `update`) | [US03 Agents work through the queue](user-stories/03-agents-work-through-queue.md) |
-| MCP `claim_task`, `unclaim_task`, `complete_task` | US03 |
-| MCP `pick_task` | [US04 Agents work in the right order](user-stories/04-agents-work-in-right-order.md) |
-| MCP `list_tasks` | [US07 Monitor queue health](user-stories/07-monitor-queue-health.md) |
-| MCP `add_task` | [US02 Tasks agents complete without asking](user-stories/02-tasks-agents-complete-without-asking.md) |
-| MCP `enrich_task` | [US08 Rich task metadata](user-stories/08-rich-task-metadata.md) |
-| MCP `find_next_task_across_workspaces` | [US05 Separate queues per member](user-stories/05-separate-queues-per-member.md) |
-
-A test fails when a new MCP tool has no story.
+| `tasks` command runs (`cli` `run` events) | by command: `pick` [US04](user-stories/04-agents-work-in-right-order.md); `list`, `stats`, `diff` [US07](user-stories/07-monitor-queue-health.md); `create`, `update` [US02](user-stories/02-tasks-agents-complete-without-asking.md); `workspaces` [US05](user-stories/05-separate-queues-per-member.md); claim operations US03; any other command US01 |
 
 To report a bug, attach the failing lines (`ok: false`) from the log. They
 hold no task content, so they are safe to paste.

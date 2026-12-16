@@ -10,7 +10,7 @@ VERSION="${1:?Usage: sync-versions.sh <version>}"
 # Strip leading 'v' if present (e.g. v0.2.0 → 0.2.0)
 VERSION="${VERSION#v}"
 
-PACKAGES=(parser lint mcp cli)
+PACKAGES=(parser lint cli)
 
 echo "Syncing all packages to version $VERSION..."
 
@@ -44,7 +44,7 @@ for pkg in "${PACKAGES[@]}"; do
         // a private (unpublished) workspace package pinned at '*' so it always
         // resolves to the local workspace; bumping it to a published-style
         // '^VERSION' makes npm ci fetch it from the registry → 404.
-        if ((name.startsWith('@tasks-md/') || name === 'tasks-mcp') && name !== '@tasks-md/conformance') {
+        if (name.startsWith('@tasks-md/') && name !== '@tasks-md/conformance') {
           pkg[depType][name] = '^$VERSION';
           changed = true;
         }

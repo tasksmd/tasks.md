@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const workflow = readFileSync(join(repoRoot, ".github", "workflows", "publish.yml"), "utf-8");
 const CHECK_STEP = "Check package versions match the tag";
-const PACKAGES = ["parser", "lint", "mcp", "cli"];
+const PACKAGES = ["parser", "lint", "cli"];
 
 // Return the `run: |` block of the named step, de-indented.
 function stepRun(yaml: string, name: string): string {

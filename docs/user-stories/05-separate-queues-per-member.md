@@ -2,7 +2,7 @@
 
 > In a monorepo, each team member or team owns their own task queue — agents work across all of them, prioritizing globally.
 
-- **Metric**: `us05_workspace_failures` in [docs/metrics.md](../metrics.md): share of MCP `find_next_task_across_workspaces` calls that fail in the local event log ([how to read it](../observability.md#per-story-outcome-rate)); goal 0%. Guard: duplicate IDs across queues that pass the lint: 0.
+- **Metric**: `us05_workspace_failures` in [docs/metrics.md](../metrics.md): share of failed non-`cli` US05 workspace-pick events in the local event log (no writer since the `tasks-mcp` server left; reads `(stub)`) ([how to read it](../observability.md#per-story-outcome-rate)); goal 0%. Guard: duplicate IDs across queues that pass the lint: 0.
 - **Tests**: `tests/e2e/us05-separate-queues-per-member.test.mjs` (happy: list finds tasks in every package queue; error: a shared ID fails the lint)
 
 ## When to Split
@@ -55,13 +55,13 @@ The agent searches all TASKS.md files when resolving blockers. When `auth-middle
 
 ## Adding a Task to a Specific File
 
-With the MCP server, specify the target file:
+With the CLI, run `tasks create` from the package that owns the file:
 
-```
-add_task(summary="Add caching layer", priority="P2", file="packages/api/TASKS.md")
+```bash
+cd packages/api && tasks create "Add caching layer" --priority P2
 ```
 
-Without MCP, just edit the file directly — it's Markdown.
+Or just edit the file directly — it's Markdown.
 
 ## Tag-Based Routing
 
@@ -90,7 +90,7 @@ Declare agent capabilities in AGENTS.md:
 Tag routing is enforced at the **`pick`/`list` filter call site, not in the parser**. The parser just records `**Tags**:` as a list — it doesn't know which agent should pick what. Concretely:
 
 - `tasks pick --tags backend` (CLI) — passes the tag list to [`pickBestTask()`](../../packages/parser/src/index.ts), which filters candidates to those whose `**Tags**:` overlap. If no candidate matches, it falls back to the full set (tags are a soft preference).
-- `tasks list --tag backend` (CLI) and the `tag` filter on the MCP `list_tasks` tool work the same way — the filter is applied in [`packages/cli/src/lib.ts`](../../packages/cli/src/lib.ts) and [`packages/mcp/src/tools.ts`](../../packages/mcp/src/tools.ts) respectively, both of which agree on the predicate.
+- `tasks list --tag backend` (CLI) applies the same predicate in [`packages/cli/src/lib.ts`](../../packages/cli/src/lib.ts).
 - The `## Agents` block in `AGENTS.md` is **documentation of intent** — a contract between you and the agents. Actual enforcement happens because each agent passes its own tag list when calling `pick`/`list`. An agent that ignores its tag declaration will still be allowed to claim any task; the tag system is collaborative, not a sandbox.
 
 This means orchestrators that route tasks programmatically (e.g., dispatching `pick --tags <agent-tags>` per agent process) get strong routing; ad-hoc human-driven agents with the same `AGENTS.md` are on the honor system.

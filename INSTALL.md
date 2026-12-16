@@ -9,7 +9,7 @@ safe to rerun.
    repo. Contribute means working on tasks.md itself: clone
    `https://github.com/tasksmd/tasks.md`, run `bash scripts/setup.sh`, and
    read [CONTRIBUTING.md](CONTRIBUTING.md).
-2. **Set up the queue.** Follow [commands/setup.md](commands/setup.md) step by
+2. **Set up the queue.** Follow [skills/setup/SKILL.md](skills/setup/SKILL.md) step by
    step. In short: `npx -y @tasks-md/cli init --install`, then
    `npx -y @tasks-md/cli install --agent <your-name>`.
 3. **Run the doctor and fix each failing line.**

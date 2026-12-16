@@ -12,10 +12,10 @@ tasks init
 # Scaffolds TASKS.md with P0–P3 headings + adds Task Management section to AGENTS.md
 ```
 
-Or install via npm and run anywhere:
+Or run it without installing:
 
 ```bash
-npx tasks-mcp   # starts the MCP server (includes init via add_task)
+npx -y @tasks-md/cli init
 ```
 
 ## Manual Alternative

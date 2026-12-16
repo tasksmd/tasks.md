@@ -1,6 +1,5 @@
 import { type BackendConfig, resolveBackendConfig } from "./config.js";
 import { createGitNativeBackend } from "./git-native.js";
-import { createGitHubIssuesBackend } from "./github-issues.js";
 import { createTasksMdBackend } from "./tasks-md.js";
 import type { TaskBackend } from "./types.js";
 
@@ -10,7 +9,12 @@ export function createBackend(
   directory: string,
 ): TaskBackend {
   if (config.backend === "github-issues") {
-    return createGitHubIssuesBackend({ repo: config.repo, label: config.label });
+    // GitHub issues are run with `gh issue` directly (skills/task-ops); the
+    // CLI keeps no gh wrapper of its own.
+    const repo = config.repo ? ` --repo ${config.repo}` : "";
+    throw new Error(
+      `This repo declares task_backend: github-issues. Run gh yourself (the task-ops skill lists every step): gh issue list --label ${config.label} --state open${repo}`,
+    );
   }
   if (config.backend === "jira") {
     throw new Error(

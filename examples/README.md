@@ -26,7 +26,7 @@ npx -y @tasks-md/lint examples/             # lint every file in this directory
 npx -y @tasks-md/lint examples/web-app.md   # lint a single example
 ```
 
-CI runs `node packages/lint/dist/cli.js examples/*.md` on every push to `main` and every pull request — see [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). If any example regresses, the `lint` job fails before the `test` and `commands-drift` jobs run.
+CI runs `node packages/lint/dist/cli.js examples/*.md` on every push to `main` and every pull request — see [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). If any example regresses, the `lint` job fails.
 
 ## See also
 
