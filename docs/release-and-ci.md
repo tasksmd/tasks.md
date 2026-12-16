@@ -61,7 +61,8 @@ Never add a paid runner.
 - **The gate.** `ci.yml` runs four jobs on every pull request and on every
   push to `main`: `lint`, `test`, `e2e`, `action-dogfood`.
   They are the hosted copy of `npm run build`, `npm test`, `npm run lint`,
-  and `npm run e2e`.
+  and `npm run e2e`. `native-tasks-md.yml` runs `cargo fmt`, `clippy`, and
+  `cargo test` for `native/tasks-md` when that folder changes.
 - **Pin every action by commit SHA**, with the version in a comment:
   `uses: actions/checkout@<40-hex-sha> # v7.0.1`. A tag can move; a SHA cannot.
   To update a pin, read the SHA with

@@ -1,6 +1,6 @@
 ---
 name: lint-tasks
-description: Validate TASKS.md files against the tasks.md spec. Use when the user says "lint tasks", "check tasks", "validate tasks", or before committing changes to TASKS.md. Discovers all TASKS.md files in the repo (including monorepo packages) and runs the linter on each.
+description: Validate the task queue against the tasks.md spec. Use when the user says "lint tasks", "check tasks", "validate tasks", or before committing changes to TASKS.md. On the github-issues backend it checks every open task issue body with `tasks-md check-issue`; otherwise it discovers all TASKS.md files in the repo (including monorepo packages) and runs the linter on each.
 ---
 
 # Lint Tasks
@@ -12,6 +12,20 @@ Validate all `TASKS.md` files in the current repo against the [tasks.md spec](ht
 ```bash
 git_root=$(git rev-parse --show-toplevel 2>/dev/null || echo ".")
 ```
+
+## GitHub issues backend
+
+If `Agentfile.yaml`, `.agents/tasks.config.yaml` or `.tasksmd.json` declares `github-issues`, there is no `TASKS.md` to lint. Check each open task issue body for the five pre-registration fields instead (`tasks-md` is the native checker in [`native/tasks-md`](https://github.com/tasksmd/tasks.md/tree/main/native/tasks-md)):
+
+```bash
+gh issue list --label tasks.md --state open --json number --jq '.[].number' > "$TMPDIR/task-issues.txt"
+while read -r n; do
+  gh issue view "$n" --json body --jq .body | tasks-md check-issue - >/dev/null 2>"$TMPDIR/check-$n.txt" \
+    || echo "#$n: $(tr '\n' ' ' < "$TMPDIR/check-$n.txt")"
+done < "$TMPDIR/task-issues.txt"
+```
+
+Report each issue it names (`#12: missing: Pivot`), or "all task issues pass". Fix a body with `gh issue edit <n> --body-file <body.md>` only when the user asks. Stop here; the rest of this skill is for `TASKS.md` files.
 
 ## Find all TASKS.md files
 

@@ -462,6 +462,15 @@ Run `npx @tasks-md/cli <command> --help` for full options on any command.
 
 The [`task-ops`](skills/task-ops/SKILL.md) skill runs one task operation — list, pick, claim, release, complete, add, enrich — on the backend the repo declares. On the file and git-native backends it calls the `tasks` CLI. On GitHub issues it runs `gh issue` directly, for example `gh issue edit <n> --add-assignee @me` to claim. It replaces the old `tasks-mcp` server; the published npm package stays as it is but gets no new releases.
 
+### Issue body check
+
+On the GitHub Issues backend a task is an issue. The **Task** Issue Form (`.github/ISSUE_TEMPLATE/task.yml`) asks for the five pre-registration fields. The native [`tasks-md`](native/tasks-md/) binary checks a body offline, so an agent can reject an incomplete task before `gh issue create`:
+
+```bash
+tasks-md check-issue body.md                                   # exit 0: all five fields filled
+gh issue view 12 --json body --jq .body | tasks-md check-issue - # exit 1: prints missing or blank fields
+```
+
 ### Linter
 
 The [`@tasks-md/lint`](packages/lint/) CLI validates TASKS.md files against the spec — checks structure, priority ordering, ID format, duplicate IDs, dangling blocker references, and tag casing. Directory targets include direct `.md` files and nested `TASKS.md` files for monorepos.
