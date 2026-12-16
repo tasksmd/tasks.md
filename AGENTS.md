@@ -3,7 +3,7 @@
 ## Start here
 
 `tasks.md` defines the TASKS.md task-queue spec (`spec.md`) and ships the tools
-around it: `packages/parser`, `packages/lint`, `packages/cli`,
+around it: `packages/parser`, `native/tasks-md`, `packages/cli`,
 plus the agent skills (`next-task`, `task-ops`, `review-tasks`, …) as plain folders in `skills/`. The
 canonical repo is `github.com/tasksmd/tasks.md`, branch `main`. It is public.
 
@@ -45,7 +45,7 @@ Do not claim work is complete until those commands pass.
 |---|---|---|
 | Change the format | `spec.md` | README examples, `examples/`, parser, lint, CLI docs and skills ([rules](docs/editing-rules.md#spec-propagation)) |
 | Change parsing | `packages/parser/src/` | `packages/parser/README.md` |
-| Add or change a lint rule | `packages/lint/src/` | `packages/lint/README.md` |
+| Add or change a lint rule | `native/tasks-md/src/lint/` | `native/tasks-md/README.md` |
 | Change a CLI command | `packages/cli/src/` | `packages/cli/README.md`, README |
 | Change a skill (`next-task`, `task-ops`, `review-tasks`, …) | `skills/<name>/SKILL.md` | README, `skills/README.md` |
 | Add an agent | `AGENT_MAPPINGS` in `packages/cli/src/commands/install.ts` | `skills/README.md`, [ARCHITECTURE.md](ARCHITECTURE.md#cross-agent-skills) |

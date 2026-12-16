@@ -166,7 +166,7 @@ tasks-md lint TASKS.md || exit 1
 |------|---------|
 | `TASKS.md` | The task queue |
 | `AGENTS.md` | Tell agents to read TASKS.md |
-| [`packages/lint/`](../../packages/lint/) | Linter (TypeScript, [`@tasks-md/lint`](https://www.npmjs.com/package/@tasks-md/lint)) |
+| [`native/tasks-md/`](../../native/tasks-md/) | File linter (Rust) |
 | [`packages/cli/`](../../packages/cli/) | Unified CLI (`tasks pick`, `tasks list`, `tasks watch`, etc.) |
 | [spec.md](../../spec.md) | Full specification |
 

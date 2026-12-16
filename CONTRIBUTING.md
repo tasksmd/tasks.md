@@ -23,12 +23,11 @@ git clone https://github.com/tasksmd/tasks.md.git && cd tasks.md && bash scripts
 `npm test`, and `npm run lint`, installs the git hooks, and ends with
 `tasks doctor`. It is safe to re-run and needs no sudo.
 
-This is an npm workspace. Each package lives under `packages/`:
+The [native linter](native/tasks-md/) needs stable Rust and Cargo. The TypeScript tools use an npm workspace. Each package lives under `packages/`:
 
 | Package             | Purpose                                             |
 |---------------------|-----------------------------------------------------|
 | `@tasks-md/parser`  | Parse TASKS.md files into structured tasks          |
-| `@tasks-md/lint`    | Validate TASKS.md files against the spec            |
 | `@tasks-md/cli`     | `tasks` command for everyday queue management       |
 
 The canonical format lives in [`spec.md`](spec.md); examples live in

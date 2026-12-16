@@ -40,15 +40,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build linter
-        run: npm run build --workspace packages/parser --workspace packages/lint
-
-      - name: Compare native lint with the npm fixtures and story errors
-        run: |
-          cargo build --locked --manifest-path native/tasks-md/Cargo.toml
-          export TASKS_MD_BIN="$PWD/native/tasks-md/target/debug/tasks-md"
-          npm test -w packages/lint
-          node --test --test-name-pattern='^US0[15] error:' tests/e2e/us0{1,5}*.test.mjs
+      - name: Build native linter
+        run: cargo build --locked --manifest-path native/tasks-md/Cargo.toml
 
       - name: Lint examples
         run: native/tasks-md/target/debug/tasks-md lint examples/
@@ -125,3 +118,9 @@ jobs:
       - uses: ./.github/actions/lint
         with:
           paths: "examples/"
+
+  workflow-dogfood:
+    uses: ./.github/workflows/tasks-lint.yml
+    with:
+      paths: "examples/web-app.md"
+      fix: true

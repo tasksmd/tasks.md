@@ -9,7 +9,7 @@ on:
         type: string
         default: 'TASKS.md'
       node-version:
-        description: 'Node.js version to use'
+        description: 'Unused compatibility input. Native lint needs no Node.js.'
         required: false
         type: string
         default: '22'
@@ -31,15 +31,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: tasksmd/tasks.md/.github/actions/lint@8dd3d4c14e869588031fe30970ce6c6cbc4a70a0 # native lint (#83)
         with:
-          node-version: ${{ inputs.node-version }}
-          cache: npm
-
-      - name: Lint TASKS.md files
-        run: |
-          args="${{ inputs.paths }}"
-          if [ "${{ inputs.fix }}" = "true" ]; then
-            args="--fix $args"
-          fi
-          npx @tasks-md/lint@latest $args
+          paths: ${{ inputs.paths }}
+          fix: ${{ inputs.fix }}
