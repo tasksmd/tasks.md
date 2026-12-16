@@ -1,0 +1,45 @@
+name: Task
+description: File a task for the tasks.md queue, with its five pre-registration fields.
+labels: ["tasks.md", "priority/P2"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill all five fields. Each one is required.
+        Change the `priority/P2` label after filing if the task needs another priority.
+        Check a body offline with `tasks-md check-issue <file>`.
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Hypothesis
+      description: The observable improvement this task should cause.
+    validations:
+      required: true
+  - type: textarea
+    id: measurement
+    attributes:
+      label: Measurement
+      description: A runnable command that measures the result.
+    validations:
+      required: true
+  - type: textarea
+    id: success
+    attributes:
+      label: Success
+      description: The numeric threshold that counts as success.
+    validations:
+      required: true
+  - type: textarea
+    id: pivot
+    attributes:
+      label: Pivot
+      description: The numeric threshold that makes you change course.
+    validations:
+      required: true
+  - type: textarea
+    id: anchor
+    attributes:
+      label: Anchor
+      description: A citation for the idea (a paper, a doc, an issue or a measured result).
+    validations:
+      required: true
