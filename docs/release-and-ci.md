@@ -155,3 +155,11 @@ Publishing (OIDC) with provenance. Every `npm view` must print `<version>`.
 After a release, bump `CLI_VERSION` in `.github/workflows/tasks-claim-check.yml`
 when `check-push` changed.
 
+
+## Native lint action archives
+
+The Actions runner follows links when staging remote actions. The optional
+`scripts/check-zero-ship-streak.mjs` symlink points outside the shipped files.
+Keep its `export-ignore` entry in `.gitattributes` so the runner can unpack the
+archive. The local action check alone cannot catch this. The reusable workflow
+check downloads the pinned action as a consumer would.
