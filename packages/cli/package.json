@@ -19,11 +19,11 @@
     "dist/**/*.js",
     "dist/**/*.d.ts",
     "!dist/**/*.test.*",
-    "commands/**"
+    "skills/**"
   ],
   "scripts": {
-    "copy-commands": "rm -rf commands && cp -r ../../commands commands",
-    "build": "tsc && npm run copy-commands",
+    "copy-skills": "rm -rf skills && cp -r ../../skills skills",
+    "build": "tsc && npm run copy-skills",
     "test": "vitest run --exclude dist",
     "test:watch": "vitest",
     "prepublishOnly": "npm run build && npm test"

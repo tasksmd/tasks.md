@@ -14,7 +14,6 @@ import {
 import { initTaskQueue } from "./commands/init.js";
 import { recordEvent } from "./events.js";
 import * as telemetry from "./telemetry.js";
-import { generateCommands } from "./commands/generate-commands.js";
 import { installCommands, installPreCommitHook, knownAgentNames } from "./commands/install.js";
 import { startWatching } from "./commands/watch.js";
 import { runMigrate } from "./commands/migrate.js";
@@ -137,7 +136,7 @@ telemetryCmd
 program
   .command("init")
   .description("Initialize a task queue in the current repo")
-  .option("--install", "Also install /next-task for detected agents")
+  .option("--install", "Also install the task skills for detected agents")
   .action(async (opts: { install?: boolean }) => {
     const result = initTaskQueue(process.cwd());
     for (const message of result.messages) {
@@ -169,32 +168,11 @@ program
     }
   });
 
-// ── generate-commands (TypeScript-native) ──
-
-program
-  .command("generate-commands")
-  .description("Regenerate agent command files from canonical sources")
-  .action(() => {
-    console.log("Generating commands from canonical sources...");
-    const result = generateCommands(process.cwd());
-    if (result.errors.length > 0) {
-      for (const error of result.errors) {
-        console.error(`Error: ${error}`);
-      }
-      process.exit(1);
-    }
-    for (const message of result.messages) {
-      console.log(message);
-    }
-    console.log("");
-    console.log(`✓ ${result.generated.length} command files generated from the canonical sources in commands/`);
-  });
-
 // ── install (TypeScript-native) ──
 
 program
   .command("install")
-  .description("Install agent commands for detected IDEs")
+  .description("Install the task skills for detected agents")
   .option("--all", "Install for all agents (even if directories don't exist)")
   .option("--agent <name>", "Install for a specific agent only")
   .option("--hooks", "Install pre-commit hook that validates TASKS.md")
@@ -207,7 +185,7 @@ program
       return;
     }
     const commandsSourceDir = join(import.meta.dirname, "..");
-    console.log("Installing /next-task commands...");
+    console.log("Installing task skills...");
     const result = installCommands(process.cwd(), commandsSourceDir, {
       all: opts.all,
       agent: opts.agent,

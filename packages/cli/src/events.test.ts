@@ -57,16 +57,4 @@ describe("events", () => {
       recordEvent({ component: "watch", event: "lint", ok: true, story: "US01" }, { TASKS_EVENTS_FILE: "/dev/null/no/such" }),
     ).not.toThrow();
   });
-
-  it("stays identical to its tasks-mcp twin below the header comment", () => {
-    const body = (path: string) => {
-      const text = readFileSync(path, "utf-8");
-      const start = text.indexOf("import ");
-      const end = text.indexOf("/** The user story each MCP tool serves");
-      return text.slice(start, end === -1 ? undefined : end).trimEnd();
-    };
-    const cli = body(join(import.meta.dirname, "events.ts"));
-    const mcp = body(join(import.meta.dirname, "..", "..", "mcp", "src", "events.ts"));
-    expect(mcp).toBe(cli);
-  });
 });

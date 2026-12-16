@@ -25,7 +25,7 @@ if (result) {
 }
 ```
 
-`@tasks-md/cli`, `@tasks-md/lint`, and `tasks-mcp` all call into this package — they share one parser and one pick algorithm so behavior cannot drift across surfaces.
+`@tasks-md/cli` and `@tasks-md/lint` both call into this package — they share one parser and one pick algorithm so behavior cannot drift across surfaces.
 
 ## API
 
@@ -104,7 +104,6 @@ interface PickResult {
 - [Root README](../../README.md) — project overview and quick start
 - [`@tasks-md/cli`](../cli/) — CLI built on this parser
 - [`@tasks-md/lint`](../lint/) — linter built on this parser
-- [`tasks-mcp`](../mcp/) — MCP server built on this parser
 
 ## License
 

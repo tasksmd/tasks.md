@@ -11,15 +11,15 @@ This file is the root-level milestone summary that the `load-project-context` ru
 | **Spec v1** — canonical TASKS.md format | ✅ Stable | [`spec.md`](spec.md), [`examples/`](examples/) |
 | **Parser** — typed tree from TASKS.md | ✅ Stable | [`@tasks-md/parser`](packages/parser/) |
 | **Lint** — validates TASKS.md against spec | ✅ Stable | [`@tasks-md/lint`](packages/lint/) + `tasks-lint` bin |
-| **MCP server** — TASKS.md ops as MCP tools | ✅ Stable | [`tasks-mcp`](packages/mcp/) |
+| **Task operations skill** — list, pick, claim, release, complete, add, enrich on any backend; runs `gh issue` on GitHub issues. Replaced the `tasks-mcp` server (removed 2026-12-15; the published npm package is frozen) | ✅ Shipped | [`skills/task-ops/`](skills/task-ops/SKILL.md) |
 | **CLI** — `tasks` binary (list / search / claim / complete) | ✅ Stable | [`@tasks-md/cli`](packages/cli/) |
-| **Cross-agent command generation** — single source of truth for `/next-task` + `/lint-tasks` | ✅ Stable | [`commands/`](commands/) + `tasks generate-commands` + `commands-drift` CI |
-| **Per-agent variants** — Claude Code, Codex, Cursor, Gemini CLI. Windsurf and Devin variants removed 2026-10-08 | ✅ Shipped | [`commands/{claude,codex,cursor,gemini}/`](commands/) |
-| **One-prompt setup** — paste one prompt; the agent runs `commands/setup.md` (init + AGENTS.md merge + self-install + verify) | ✅ Shipped | [`commands/setup.md`](commands/setup.md), [user story 10](docs/user-stories/10-one-prompt-setup.md) |
+| **Plain skill folders** — one `skills/<name>/SKILL.md` per workflow that every agent loads as is. Replaced the per-agent command generator on 2026-12-15 | ✅ Shipped | [`skills/`](skills/) |
+| **Per-agent install** — `tasks install` copies the skill folders for Claude Code, Codex, Cursor, and Gemini CLI. Windsurf and Devin support removed 2026-10-08 | ✅ Shipped | [`skills/README.md`](skills/README.md) |
+| **One-prompt setup** — paste one prompt; the agent runs the `setup` skill (init + AGENTS.md merge + self-install + verify) | ✅ Shipped | [`skills/setup/SKILL.md`](skills/setup/SKILL.md), [user story 10](docs/user-stories/10-one-prompt-setup.md) |
 | **Plan-first workflow** — agents write `docs/plans/<task-id>.md` before non-trivial work, validated by a reviewer subagent | ✅ Stable | [`docs/plans/next-task-plan-first-workflow.md`](docs/plans/next-task-plan-first-workflow.md), [`docs/templates/plan-template.md`](docs/templates/plan-template.md) |
 | **Git-native fleet coordination (G7)** — collision-free claims + leases/heartbeats + path-scoped enforcement + blocked-by, proven by the 12-property conformance suite | ✅ Shipped | [`docs/plans/deterministic-fleet-claiming.md`](docs/plans/deterministic-fleet-claiming.md), [`packages/conformance/`](packages/conformance/), [`VISION.md` G7](VISION.md) |
 | **Workspace mode** — `next-task` aggregates TASKS.md across nested repos in one or more workspaces, backend-aware | ✅ Shipped | [`spec.md` § Workspaces](spec.md#workspaces), [`packages/parser/src/workspace.ts`](packages/parser/src/workspace.ts) |
-| **Dogfood git-native (G8)** — canonical repo converted to git-native (`TASKS.md` is now a generated snapshot) + one-shot `/migrate` command shipped | ✅ Shipped | [`.tasksmd.json`](.tasksmd.json), [`commands/migrate.md`](commands/migrate.md), [`VISION.md` G8](VISION.md) |
+| **Dogfood git-native (G8)** — canonical repo converted to git-native (`TASKS.md` is now a generated snapshot) + one-shot `/migrate` command shipped | ✅ Shipped | [`.tasksmd.json`](.tasksmd.json), [`skills/migrate/SKILL.md`](skills/migrate/SKILL.md), [`VISION.md` G8](VISION.md) |
 | **Site / docs hub** — public website at tasksmd.github.io | ✅ Live | [tasksmd.github.io/tasks.md](https://tasksmd.github.io/tasks.md/) |
 
 ## Active focus

@@ -2,7 +2,7 @@
 
 > I want to see how my task queue is performing — what's pending, what's getting done, and what changed recently.
 
-- **Metric**: `us07_list_failures` in [docs/metrics.md](../metrics.md): share of MCP `list_tasks` calls that fail in the local event log ([how to read it](../observability.md#per-story-outcome-rate)); goal 0%. Guard: `stats --json` totals that disagree with the queue in the e2e suite: 0.
+- **Metric**: `us07_list_failures` in [docs/metrics.md](../metrics.md): share of failed non-`cli` US07 list events in the local event log (no writer since the `tasks-mcp` server left; reads `(stub)`) ([how to read it](../observability.md#per-story-outcome-rate)); goal 0%. Guard: `stats --json` totals that disagree with the queue in the e2e suite: 0.
 - **Tests**: `tests/e2e/us07-monitor-queue-health.test.mjs` (happy: counts by priority, blocked, claimed; error: an empty repo reports 0, not a failure)
 
 ## Quick Overview
@@ -70,7 +70,7 @@ tasks list --unclaimed --unblocked         # only pickable work
 tasks list --priority P0 --json            # structured output for scripting
 ```
 
-`tasks list` is the read-only enumerator paired with `tasks pick`. Default output is one tab-separated line per task — `<priority>\t<id>\t<summary>` (or `-` if the task has no ID). `--json` returns the same structured fields the MCP `list_tasks` tool exposes (`id`, `summary`, `priority`, `tags`, `blocked`, `claimed`, `file`, `line`), so a script that runs against the CLI works the same against the MCP server. Both backends share `loadAllTasks` + the same `priority`/`tag`/`unclaimed`/`unblocked` predicates from `packages/cli/src/lib.ts`, so they cannot drift.
+`tasks list` is the read-only enumerator paired with `tasks pick`. Default output is one tab-separated line per task — `<priority>\t<id>\t<summary>` (or `-` if the task has no ID). `--json` returns structured fields (`id`, `summary`, `priority`, `tags`, `blocked`, `claimed`, `file`, `line`) for scripts and agent skills. The filters use `loadAllTasks` and the `priority`/`tag`/`unclaimed`/`unblocked` predicates in `packages/cli/src/lib.ts`.
 
 ## What Changed?
 
@@ -131,9 +131,8 @@ Throughput is measured from **git history** — every time a `- [ ]` line is rem
 
 | File | Purpose |
 |------|---------|
-| [`packages/cli/src/lib.ts`](../../packages/cli/src/lib.ts) | `getQueueStats()`, `getQueueDiff()`, and `listTasks()` implementations (MCP parity) |
+| [`packages/cli/src/lib.ts`](../../packages/cli/src/lib.ts) | `getQueueStats()`, `getQueueDiff()`, and `listTasks()` implementations |
 | [`packages/cli/src/cli.ts`](../../packages/cli/src/cli.ts) | `tasks stats`, `tasks diff`, and `tasks list` commands |
-| [`packages/mcp/src/tools.ts`](../../packages/mcp/src/tools.ts) | `listTasksFromFiles()` — the same filter contract exposed via MCP |
 | [`packages/parser/`](../../packages/parser/) | Shared parser for task file analysis |
 
 ## Try it yourself

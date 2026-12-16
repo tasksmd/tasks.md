@@ -51,4 +51,4 @@ Do not claim the task. Do not push to any public surface (the work stayed local 
 
 After committing, return to **Find the queue** in SKILL.md. The task is still blocked — the next pick step will skip it because the `**Blocked**` / `**Blocked by**` line is still there — but it's now richer for the next session or the human reviewer.
 
-> **MCP shortcut:** If `tasks-mcp` is available, use `enrich_task` — it appends `**Research**` notes, optionally extends `**Files**` / `**Acceptance**`, and sets `**Last-enriched**` atomically without manual file editing.
+> **Shortcut:** the `task-ops` skill's *enrich* step appends `**Research**` notes, optionally extends `**Files**` / `**Acceptance**`, and sets `**Last-enriched**` for every backend.

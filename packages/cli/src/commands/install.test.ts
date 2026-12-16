@@ -12,15 +12,15 @@ let tempDir: string;
 let commandsDir: string;
 
 function setupCommandSources(dir: string): void {
-  const cmds = join(dir, "commands");
-  mkdirSync(join(cmds, "claude", "skills", "next-task"), { recursive: true });
-  writeFileSync(join(cmds, "claude", "skills", "next-task", "SKILL.md"), "# Claude skill\n");
-  mkdirSync(join(cmds, "codex", "skills", "next-task"), { recursive: true });
-  writeFileSync(join(cmds, "codex", "skills", "next-task", "SKILL.md"), "# Codex skill\n");
-  mkdirSync(join(cmds, "cursor"), { recursive: true });
-  writeFileSync(join(cmds, "cursor", "next-task.md"), "# Cursor\n");
-  mkdirSync(join(cmds, "gemini"), { recursive: true });
-  writeFileSync(join(cmds, "gemini", "next-task.toml"), 'description = "test"\n');
+  const skills = join(dir, "skills");
+  mkdirSync(join(skills, "next-task", "references"), { recursive: true });
+  writeFileSync(join(skills, "next-task", "SKILL.md"), "# Next task skill\n");
+  writeFileSync(join(skills, "next-task", "references", "empty-queue.md"), "# Empty queue\n");
+  mkdirSync(join(skills, "task-ops"), { recursive: true });
+  writeFileSync(join(skills, "task-ops", "SKILL.md"), "# Task ops skill\n");
+  // Not skills: a loose file and a folder without SKILL.md.
+  writeFileSync(join(skills, "README.md"), "# Skills\n");
+  mkdirSync(join(skills, "notes"), { recursive: true });
 }
 
 beforeEach(() => {
@@ -46,7 +46,7 @@ describe("installCommands", () => {
     expect(result.installed).not.toContain("codex");
 
     expect(existsSync(join(targetDir, ".claude", "skills", "next-task", "SKILL.md"))).toBe(true);
-    expect(existsSync(join(targetDir, ".cursor", "commands", "next-task.md"))).toBe(true);
+    expect(existsSync(join(targetDir, ".cursor", "skills", "next-task", "SKILL.md"))).toBe(true);
   });
 
   it("installs all agents with --all flag", () => {
@@ -71,10 +71,10 @@ describe("installCommands", () => {
 
     installCommands(targetDir, commandsDir, { all: true });
 
-    expect(existsSync(join(targetDir, ".claude", "skills", "next-task", "SKILL.md"))).toBe(true);
-    expect(existsSync(join(targetDir, ".agents", "skills", "next-task", "SKILL.md"))).toBe(true);
-    expect(existsSync(join(targetDir, ".cursor", "commands", "next-task.md"))).toBe(true);
-    expect(existsSync(join(targetDir, ".gemini", "commands", "next-task.toml"))).toBe(true);
+    for (const dir of [".claude", ".agents", ".cursor", ".gemini"]) {
+      expect(existsSync(join(targetDir, dir, "skills", "next-task", "SKILL.md"))).toBe(true);
+      expect(existsSync(join(targetDir, dir, "skills", "task-ops", "SKILL.md"))).toBe(true);
+    }
   });
 
   it("filters to a specific agent", () => {
@@ -103,7 +103,7 @@ describe("installCommands", () => {
     expect(result.installed).toHaveLength(0);
   });
 
-  it("copies directory contents for claude/codex (skill dirs)", () => {
+  it("copies whole skill folders, references included, and skips non-skills", () => {
     const targetDir = join(tempDir, "project");
     mkdirSync(targetDir);
 
@@ -112,7 +112,10 @@ describe("installCommands", () => {
       join(targetDir, ".claude", "skills", "next-task", "SKILL.md"),
       "utf-8"
     );
-    expect(content).toBe("# Claude skill\n");
+    expect(content).toBe("# Next task skill\n");
+    expect(existsSync(join(targetDir, ".claude", "skills", "next-task", "references", "empty-queue.md"))).toBe(true);
+    expect(existsSync(join(targetDir, ".claude", "skills", "README.md"))).toBe(false);
+    expect(existsSync(join(targetDir, ".claude", "skills", "notes"))).toBe(false);
   });
 });
 

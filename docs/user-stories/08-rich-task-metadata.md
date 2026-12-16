@@ -174,7 +174,7 @@ The agent runs the loop with these rules (also in [`spec.md`](../../spec.md#stan
 3. Remove the standing-loop block in the same commit as the new tasks
 4. Stop after the audit commit; the next `/next-task` invocation can implement the queued work
 
-The `tasks pick` algorithm and `commands/next-task.md` skip standing-loop tasks during automatic queue-walking — they're picked only when explicitly targeted as `/next-task standing-audit-gap-loop`. The skip behavior is pinned by `packages/parser/src/index.test.ts` (`pickBestTask and standing-loop tasks` describe block) and `packages/mcp/src/tools.test.ts`, so CLI and MCP cannot drift apart on this rule. See [Story 09](09-standing-audit-loops.md) for a full worked example: when to reach for one, the canonical task shape, the audit pass itself, and the anti-pattern to avoid.
+The `tasks pick` algorithm and the [`next-task` skill](../../skills/next-task/SKILL.md) skip standing-loop tasks during automatic queue-walking — they're picked only when explicitly targeted as `/next-task standing-audit-gap-loop`. The skip behavior is pinned by `packages/parser/src/index.test.ts` (`pickBestTask and standing-loop tasks` describe block), so every caller of `pickBestTask()` follows this rule. See [Story 09](09-standing-audit-loops.md) for a full worked example: when to reach for one, the canonical task shape, the audit pass itself, and the anti-pattern to avoid.
 
 ## Policies — Project Rules in HTML Comments
 
@@ -258,7 +258,7 @@ These three checks are pinned by `packages/lint/src/lint.test.ts` (`policy valid
 | [`examples/complex-tasks.md`](../../examples/complex-tasks.md) | A single TASKS.md that exercises every field together |
 | [`packages/lint/`](../../packages/lint/) | Linter rules that pin `**Blocked**`, `**Research**`, `**Last-enriched**`, and policy formats |
 | [`packages/parser/`](../../packages/parser/) | Reference parser that exposes every field on `task.metadata` |
-| [`packages/mcp/`](../../packages/mcp/) | MCP server that surfaces the same fields to agents |
+| [`skills/task-ops/`](../../skills/task-ops/SKILL.md) | Agent skill that reads and writes the same fields on every backend |
 
 ## Try it yourself
 

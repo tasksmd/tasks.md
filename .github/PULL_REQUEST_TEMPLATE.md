@@ -7,7 +7,7 @@ section headers and bullet shapes intact. -->
 
 ## What changed
 
-<bullet list of substantive deltas; group by package (parser/lint/mcp/cli) or by surface (spec/commands)>
+<bullet list of substantive deltas; group by package (parser/lint/cli) or by surface (spec/skills)>
 
 ## Vision trace
 

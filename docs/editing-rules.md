@@ -32,31 +32,26 @@ Windsurf and Devin support was removed on 2026-10-08. Do not re-add their
 command variants, install targets, docs, tests, or tasks. Augment (Auggie)
 stays frozen: do not touch it.
 
-### Command Propagation
+### Skill Propagation
 
-Edit only the canonical sources (`commands/*.md`, such as
-`commands/next-task.md` and `commands/review-tasks.md`) and run `npx tasks generate-commands` to
-regenerate every agent variant in one shot. The CI `commands-drift` job
-runs the generator on every PR and rejects diffs in `commands/`, so a
-manual edit to a generated variant fails CI.
+Each skill is one plain folder, `skills/<name>/SKILL.md`, that every agent
+loads as is. There are no per-agent variants and no generator: edit the folder
+and the change is done. `tasks install` copies the folders into each agent's
+skills directory; the map is in
+[ARCHITECTURE.md § Cross-agent skills](ARCHITECTURE.md#cross-agent-skills).
 
-Each canonical source regenerates a Claude skill folder, a Codex skill
-folder, a Cursor command, and a Gemini TOML. The full map is in
-[ARCHITECTURE.md § Cross-agent command generation](ARCHITECTURE.md#cross-agent-command-generation).
-
-A commit subject that a command source prescribes (`git commit -m "..."`, or a
+A commit subject that a skill prescribes (`git commit -m "..."`, or a
 backtick span such as `` `chore: block <id>` `` on a line about committing) must
 use a standard Conventional Commits type. `npm run lint` runs
 `scripts/check-command-commit-types.mjs`, which fails on any other type.
 
-To keep a skill body under 500 lines, wrap rarely-needed detail in
-`<!-- reference: <name> -->` … `<!-- /reference -->` in the canonical file.
-Skill variants get it as `references/<name>.md`; Cursor and Gemini keep it inline.
+To keep a skill body under 500 lines, move rarely-needed detail to
+`skills/<name>/references/<topic>.md` and link it from `SKILL.md`.
 
 Other files that may need to change in the same commit when behavior
 shifts:
 
-- `README.md` "What it does" step list and `commands/README.md` when
+- `README.md` "What it does" step list and `skills/README.md` when
   user-facing behavior changes.
 - `examples/complex-tasks.md` when the change illustrates a new format
   feature.
@@ -64,33 +59,35 @@ shifts:
 After changing a repeated term or command step, run a targeted search such as:
 
 ```bash
-grep -r "<changed-term>" commands/ examples/ README.md spec.md
+grep -r "<changed-term>" skills/ examples/ README.md spec.md
 ```
 
 ### Spec Propagation
 
 - A metadata field change in `spec.md` must update README examples, affected
-  examples, parser/linter behavior, MCP/CLI docs, and every command that reads
+  examples, parser/linter behavior, CLI docs, and every skill that reads
   or writes that field.
-- A new workflow step must update README's "What it does" list and every
-  `/next-task` variant.
+- A new workflow step must update README's "What it does" list and
+  `skills/next-task/SKILL.md`.
 - Examples must remain valid and should demonstrate new format features when
   they would help agents learn the pattern.
 
-## Agentfile And MCP
+## Agentfile
 
-`Agentfile.yaml` declares repo-local agent integrations:
+`Agentfile.yaml` declares the task backend and repo-local agent integrations:
 
 ```yaml
+task_backend: github-issues
+repo: tasksmd/tasks.md
+
 mcp:
   - context7
-  - tasks-mcp
   - github
 ```
 
 If you edit `Agentfile.yaml`, run `agentbrew sync` from the repo root so the MCP
 configuration is deployed to all managed agents. Do not add generated agent
-config files to this repo; keep shared agent tools in `commands/` or the
+config files to this repo; keep shared agent tools in `skills/` or the
 appropriate source repo.
 
 ## Task Queue Policy
@@ -116,7 +113,7 @@ git-native backend until 2026-11-29; the `tasks-claims` ref is kept as history.)
   state provenance. Commit the plan + the appended `## Reviewer verdict` block
   (`**Verdict**: approved`) before any implementation commit lands. Trivial
   tasks — single file under 30 minutes with an obvious fix — skip the plan
-  step. See `commands/next-task.md` § "Plan and validate" for the full rules.
+  step. See `skills/next-task/SKILL.md` § "Plan and validate" for the full rules.
 - **Pre-register every task.** Each issue body is the task template and needs
   five lines: `- **Hypothesis**:`, `- **Measurement**:`, `- **Success**:`,
   `- **Pivot**:`, `- **Anchor**:`. File with

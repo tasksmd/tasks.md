@@ -32,18 +32,18 @@ tasks install --hooks             # also install the pre-commit hook that runs t
 
 ### Auto-detect algorithm
 
-`tasks install` walks the [`AGENT_MAPPINGS`](../../packages/cli/src/commands/install.ts) table and, for each agent, checks whether the `Detection signal` directory exists in the current repo. When it does, the matching command file is written to `Installed path`; when it does not, the agent is skipped silently (no error). Pass `--all` to override the detection check and install for every supported agent.
+`tasks install` walks the [`AGENT_MAPPINGS`](../../packages/cli/src/commands/install.ts) table and, for each agent, checks whether the `Detection signal` directory exists in the current repo. When it does, every skill folder from [`skills/`](../../skills/) is copied into that agent's `Skills directory`; when it does not, the agent is skipped silently (no error). Pass `--all` to override the detection check and install for every supported agent.
 
-| Agent | Detection signal | Installed path | Source file |
-|-------|-----------------|----------------|-------------|
-| Claude Code | `.claude/` exists | `.claude/skills/next-task/` (directory) | `commands/claude/skills/next-task/` |
-| Codex | `.agents/` exists | `.agents/skills/next-task/` (directory) | `commands/codex/skills/next-task/` |
-| Cursor | `.cursor/` exists | `.cursor/commands/next-task.md` | `commands/cursor/next-task.md` |
-| Gemini CLI | `.gemini/` exists | `.gemini/commands/next-task.toml` | `commands/gemini/next-task.toml` |
+| Agent | Detection signal | Skills directory |
+|-------|-----------------|------------------|
+| Claude Code | `.claude/` exists | `.claude/skills/<name>/` |
+| Codex | `.agents/` exists | `.agents/skills/<name>/` |
+| Cursor | `.cursor/` exists | `.cursor/skills/<name>/` |
+| Gemini CLI | `.gemini/` exists | `.gemini/skills/<name>/` |
 
-If the detection signal is missing and you didn't pass `--all`, the agent is skipped silently — `tasks install` exits 0 even when zero agents matched. Use `--all` to scaffold every agent's command directory regardless of what's already present, or `--agent <name>` to target one specific entry from the table.
+If the detection signal is missing and you didn't pass `--all`, the agent is skipped silently — `tasks install` exits 0 even when zero agents matched. Use `--all` to scaffold every agent's skills directory regardless of what's already present, or `--agent <name>` to target one specific entry from the table.
 
-All paths are **project-local** (inside your repo). Commit the file so your whole team gets the command. The same canonical source — [`commands/next-task.md`](../../commands/next-task.md) — is regenerated into every agent variant by `tasks generate-commands`, so the command behaves identically across agents.
+All paths are **project-local** (inside your repo). Commit the folders so your whole team gets the skills. Every agent gets the same folder — [`skills/next-task/SKILL.md`](../../skills/next-task/SKILL.md) — so the workflow behaves identically across agents.
 
 > **Implemented**: `tasks install` auto-detects agent directories and copies the right files. See [`packages/cli/src/commands/install.ts`](../../packages/cli/src/commands/install.ts). The detection table is pinned by `packages/cli/src/commands/install.test.ts`.
 
@@ -70,7 +70,7 @@ A successful `/next-task` run is behaviorally precise — anyone reading the sou
 
 `tasks pick` is the read-only inspection of step 1 — same algorithm, no claim, no commit. `/next-task` is `tasks pick` plus claim → plan → implement → commit → loop.
 
-The deterministic-pick contract is pinned by unit tests in `packages/cli/src/cli.test.ts` (`pickBestTask` describe block) and `packages/mcp/src/tools.test.ts`; both must agree on every filter so CLI and MCP cannot drift.
+The deterministic-pick contract is pinned by unit tests in `packages/cli/src/cli.test.ts` (`pickBestTask` describe block).
 
 ## What the Agent Does at Each Step
 
@@ -95,28 +95,19 @@ Walks P0 → P1 → P2 → P3. Within each priority:
 
 Removes the entire block (task line + metadata + sub-tasks), commits with a conventional commit message, and pushes. TASKS.md conflicts from other agents are trivial to resolve. When `/ship-it` mode is active, delivery continues through that mode's CI, PR merge, cleanup, and release/mirror steps before the next queue iteration.
 
-## Command Formats
+## Skill Format
 
-Every agent variant contains the same logic — only the wrapper format differs:
+Each skill is one plain folder: `SKILL.md` with `name` and `description` YAML front matter, plus optional `references/`. Every agent loads the same folder; there are no per-agent copies and no generator.
 
-| Agent | Format | Key difference |
-|-------|--------|---------------|
-| Claude Code | SKILL.md + YAML frontmatter | `allowed-tools` header |
-| Codex | SKILL.md + YAML frontmatter | Same as Claude |
-| Cursor | Plain Markdown | No frontmatter |
-| Gemini CLI | TOML with `prompt` field | Prompt wrapped in TOML |
-
-> **Implemented**: Commands are generated from canonical sources (`commands/next-task.md` and `commands/lint-tasks.md`). The `tasks generate-commands` command produces one agent-specific file per supported agent for each command, and CI verifies they never drift.
+> **Implemented**: the skills live in [`skills/`](../../skills/). On the github-issues backend, `next-task` and `task-ops` run `gh issue` directly.
 
 ## Files Involved
 
 | File | Purpose |
 |------|---------|
-| `commands/claude/skills/next-task/SKILL.md` | Claude Code skill |
-| `commands/codex/skills/next-task/SKILL.md` | Codex skill |
-| `commands/cursor/next-task.md` | Cursor command |
-| `commands/gemini/next-task.toml` | Gemini CLI command |
-| [commands/README.md](../../commands/README.md) | Format details |
+| [`skills/next-task/SKILL.md`](../../skills/next-task/SKILL.md) | The task loop skill |
+| [`skills/task-ops/SKILL.md`](../../skills/task-ops/SKILL.md) | One task operation on any backend |
+| [`skills/README.md`](../../skills/README.md) | Skill list and install paths |
 
 ## Try it yourself
 

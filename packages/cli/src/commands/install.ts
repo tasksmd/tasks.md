@@ -1,47 +1,24 @@
 import {
   existsSync, mkdirSync, readFileSync, writeFileSync,
-  cpSync, chmodSync,
+  cpSync, chmodSync, readdirSync,
 } from "node:fs";
-import { join, dirname } from "node:path";
+import { join } from "node:path";
 import { execSync } from "node:child_process";
 
 interface AgentMapping {
   name: string;
   detectDir: string;
-  sourcePath: string;
-  destPath: string;
-  isDirectory: boolean;
+  /** Where the agent loads skill folders from, relative to the repo root. */
+  skillsDir: string;
 }
 
+// Every agent loads the same plain skill folders (skills/<name>/SKILL.md);
+// only the directory differs.
 const AGENT_MAPPINGS: AgentMapping[] = [
-  {
-    name: "claude",
-    detectDir: ".claude",
-    sourcePath: "commands/claude/skills/next-task",
-    destPath: ".claude/skills/next-task",
-    isDirectory: true,
-  },
-  {
-    name: "codex",
-    detectDir: ".agents",
-    sourcePath: "commands/codex/skills/next-task",
-    destPath: ".agents/skills/next-task",
-    isDirectory: true,
-  },
-  {
-    name: "cursor",
-    detectDir: ".cursor",
-    sourcePath: "commands/cursor/next-task.md",
-    destPath: ".cursor/commands/next-task.md",
-    isDirectory: false,
-  },
-  {
-    name: "gemini",
-    detectDir: ".gemini",
-    sourcePath: "commands/gemini/next-task.toml",
-    destPath: ".gemini/commands/next-task.toml",
-    isDirectory: false,
-  },
+  { name: "claude", detectDir: ".claude", skillsDir: ".claude/skills" },
+  { name: "codex", detectDir: ".agents", skillsDir: ".agents/skills" },
+  { name: "cursor", detectDir: ".cursor", skillsDir: ".cursor/skills" },
+  { name: "gemini", detectDir: ".gemini", skillsDir: ".gemini/skills" },
 ];
 
 export interface InstallOptions {
@@ -59,6 +36,17 @@ export function knownAgentNames(): string[] {
   return AGENT_MAPPINGS.map((mapping) => mapping.name);
 }
 
+/** Skill folder names under `<sourceDir>/skills` (each holds a SKILL.md). */
+export function skillNames(sourceDir: string): string[] {
+  const root = join(sourceDir, "skills");
+  if (!existsSync(root)) return [];
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(root, entry.name, "SKILL.md")))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/** Copy every skill folder into each selected agent's skills directory. */
 export function installCommands(
   targetDir: string,
   sourceDir: string,
@@ -66,31 +54,26 @@ export function installCommands(
 ): InstallResult {
   const installed: string[] = [];
   const messages: string[] = [];
+  const skills = skillNames(sourceDir);
 
   for (const mapping of AGENT_MAPPINGS) {
     if (options.agent && options.agent !== mapping.name) continue;
 
     // `--agent <name>` force-installs that agent even when its dir does not
     // exist yet: a bootstrapping agent knows its own identity and must be able
-    // to install its own command on first run. Detection only gates the
+    // to install its own skills on first run. Detection only gates the
     // no-flag "install for whatever is already here" path.
     const detectPath = join(targetDir, mapping.detectDir);
     if (!options.all && !options.agent && !existsSync(detectPath)) continue;
 
-    const src = join(sourceDir, mapping.sourcePath);
-    const dst = join(targetDir, mapping.destPath);
-
-    mkdirSync(dirname(dst), { recursive: true });
-
-    if (mapping.isDirectory) {
-      cpSync(src, dst, { recursive: true });
-    } else {
-      const content = readFileSync(src, "utf-8");
-      writeFileSync(dst, content);
+    const dst = join(targetDir, mapping.skillsDir);
+    mkdirSync(dst, { recursive: true });
+    for (const skill of skills) {
+      cpSync(join(sourceDir, "skills", skill), join(dst, skill), { recursive: true });
     }
 
     installed.push(mapping.name);
-    messages.push(`  ✓ ${mapping.name} → ${dst}`);
+    messages.push(`  ✓ ${mapping.name} → ${dst} (${skills.join(", ")})`);
   }
 
   return { installed, messages };

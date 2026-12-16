@@ -31,7 +31,7 @@ Convert THIS repo's [TASKS.md](https://github.com/tasksmd/tasks.md) queue from t
    - complete a task: `tasks complete <id>` ; release: `tasks unclaim <id>` ;
    - read the live queue with `tasks list` / `tasks pick`, never by trusting a possibly-stale `TASKS.md`.
 
-   The `tasks-mcp` tools and these CLI commands resolve the backend automatically.
+   These CLI commands resolve the backend automatically.
 
 6. **Verify before reporting done.**
    - `npx -y @tasks-md/cli doctor` exits 0 (claims ref, projection workflow, claim-check, enforcement level, stale heartbeats, compaction all ok/warn — no fail).

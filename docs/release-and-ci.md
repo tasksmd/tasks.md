@@ -13,11 +13,11 @@ edges that cost real debugging time — captured here so they don't recur:
   signs, then 404 on PUT. `publish.yml` runs `npm install -g npm@latest` after
   `setup-node` for exactly this reason; do not remove it.
 - **Trusted Publishers are configured per-package on npmjs.com**, not in the repo.
-  `@tasks-md/parser`, `@tasks-md/lint`, `@tasks-md/cli`, and `tasks-mcp` must each
+  `@tasks-md/parser`, `@tasks-md/lint`, and `@tasks-md/cli` must each
   list `tasksmd/tasks.md` -> `publish.yml` (no environment). Without that rule the
   publish `PUT` 404s (`npm error 404 Not Found - PUT .../@tasks-md%2fparser`), as
   the v0.10.3 run did on 2026-10-01 after the repo was recreated. The owner sets
-  all four once with `scripts/setup-npm-trusted-publishing.sh` (see below).
+  all three once with `scripts/setup-npm-trusted-publishing.sh` (see below).
 - **`publish.yml` never pushes to `main`.** The `main` rulesets (no
   non-fast-forward, required `claim-check`) reject a push from the release job.
   Bump versions in a PR with `bash scripts/sync-versions.sh <version>` before you
@@ -58,8 +58,8 @@ edges that cost real debugging time — captured here so they don't recur:
 CI runs on GitHub's standard runners. They are free for a public repository.
 Never add a paid runner.
 
-- **The gate.** `ci.yml` runs five jobs on every pull request and on every
-  push to `main`: `lint`, `commands-drift`, `test`, `e2e`, `action-dogfood`.
+- **The gate.** `ci.yml` runs four jobs on every pull request and on every
+  push to `main`: `lint`, `test`, `e2e`, `action-dogfood`.
   They are the hosted copy of `npm run build`, `npm test`, `npm run lint`,
   and `npm run e2e`.
 - **Pin every action by commit SHA**, with the version in a comment:
@@ -128,7 +128,7 @@ token. Re-running it is safe.
 sha=$(git rev-parse origin/main)          # the commit you just verified
 gh release create "v<version>" --target "$sha" --generate-notes
 gh run watch "$(gh run list --workflow publish.yml -L 1 --json databaseId -q '.[0].databaseId')" --exit-status
-for p in @tasks-md/parser @tasks-md/lint @tasks-md/cli tasks-mcp; do npm view "$p" version; done
+for p in @tasks-md/parser @tasks-md/lint @tasks-md/cli; do npm view "$p" version; done
 ```
 
 The release event runs `publish.yml`, which publishes through Trusted

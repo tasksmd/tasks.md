@@ -5,10 +5,10 @@ last_reviewed: 2026-12-03
 goals:
   - id: G1
     name: Spec first, packages second
-    description: spec.md is canonical; the parser, lint, MCP, and CLI packages are reference implementations that exist only to validate the spec and bootstrap adoption. A behaviour change starts in spec.md and propagates to every package and command in the same commit. The format is the product (G6).
+    description: spec.md is canonical; the parser, lint, and CLI packages and the agent skills are reference implementations that exist only to validate the spec and bootstrap adoption. A behaviour change starts in spec.md and propagates to every package and skill in the same commit. The format is the product (G6).
   - id: G2
-    name: Cross-agent commands are generated, not hand-edited
-    description: commands/next-task.md and commands/lint-tasks.md are the canonical sources; per-agent variants regenerate from them and CI rejects manual edits to a generated variant. One workflow, every agent — which is what makes G4 (no lock-in) real at the command layer.
+    name: One skill folder per workflow, loaded by every agent
+    description: Each workflow is one plain skill folder (skills/<name>/SKILL.md) that every agent loads as is. There are no per-agent copies and no generator to drift. One workflow, every agent — which is what makes G4 (no lock-in) real at the workflow layer.
   - id: G3
     name: One TASKS.md per repo, optionally federated
     description: A repo exposes one root TASKS.md task surface. In the file backend that file is the source of truth; in generated backends it is the human-readable projection of the backend source. Workspace-mode aggregates per-host and cross-repo queues for picking, but never replaces the per-repo surface.
@@ -17,7 +17,7 @@ goals:
     description: Every agent and every backend works against the same spec. Switching agents, or switching the coordination backend (G5), is configuration — never migration. The portable layer is the spec, never the storage.
   - id: G5
     name: File-first, pluggable backends
-    description: A local markdown TASKS.md is the default, zero-infra backend and the reference implementation. The same spec / parser / CLI / MCP surface MAY target another backend — GitHub Issues, an atomic queue, a git-native queue, or an MCP broker — as an explicit opt-in. Backends are adapters behind one surface; this is the mechanism by which coordination is delegated (G6) and the fleet is served (G7).
+    description: A local markdown TASKS.md is the default, zero-infra backend and the reference implementation. The same spec / parser / CLI / skills surface MAY target another backend — GitHub Issues, an atomic queue, a git-native queue, or an MCP broker — as an explicit opt-in. Backends are adapters behind one surface; this is the mechanism by which coordination is delegated (G6) and the fleet is served (G7).
   - id: G6
     name: Thinnest layer that solves the goal
     description: tasks.md owns ONLY the portable semantic layer — the format, priority, tags, blocked-by, removable-not-toggleable completion, and the /next-task workflow. Everything else is a wrapper on top of the best existing tool that fits — atomic dequeue, locking, leases, scheduling, merge serialization, issue tracking — delegated to a backend (G5), never rebuilt. For each capability we name the tool we wrap, delegate to it, and add only what it lacks. We re-check each choice every quarter, or sooner when a stronger tool appears; when a better tool fits, we switch to it and delete our copy. Code that duplicates a wrapped tool is a defect. The default is GET (adopt an existing tool) over BUILD; bespoke distributed-systems code must first prove no backend is adaptable. This principle is the reason G1 and G5 hold.
@@ -97,13 +97,13 @@ The format you read and write is identical no matter which backend is underneath
 
 ## Backends: one file, several engines
 
-Switching backends is a one-line config change (`.tasksmd.json`), never a migration — the same `TASKS.md`, parser, CLI, and MCP work against all of them:
+Switching backends is a one-line config change (`.tasksmd.json`), never a migration — the same spec, CLI, and skills work against all of them:
 
 | Backend | What it is | Use it when |
 |---|---|---|
 | **File** (default) | a git-synced `TASKS.md` you hand-edit; `(@agent)` claims are best-effort | solo or offline — zero setup |
 | **Git-native** (recommended once you have ≥ 2 writers) | claims are **collision-free** via git's atomic compare-and-swap; `TASKS.md` becomes a generated snapshot agents never hand-edit, so it never merge-conflicts. No server, no sidecar — just the repo | a multi-contributor project, or a fleet of machines × agents |
-| **GitHub Issues** | issues are the queue (labels = priority, assignee = claim) | a team already living in a tracker |
+| **GitHub Issues** | issues are the queue (labels = priority, assignee = claim); agents run `gh issue` directly and keep no `TASKS.md` | a team already living in a tracker |
 | **Atomic queue / MCP broker** | a Postgres queue or an MCP server serializes claims | only where that infra already exists |
 
 Building a bespoke coordinator is the last resort — only if no existing backend fits. For the git-native path, `tasks.md` ships just the spec, a runnable **conformance suite** that keeps any backend honest, and a thin reference adapter; heavier engines are added only if real contention ever demands them.
@@ -141,8 +141,8 @@ AGENTS.md sets the rules of the repo; TASKS.md lists the work; per-agent files (
 
 Adoption is the one metric that counts, not any package's feature list. We
 measure it as the number of `TASKS.md` files with a `## P0` section that
-GitHub code search finds. Ready-made `/next-task` commands ship today for
-Claude Code, Codex, Cursor, and Gemini CLI (`npx tasks generate-commands`).
+GitHub code search finds. Ready-made `/next-task` skills ship today for
+Claude Code, Codex, Cursor, and Gemini CLI (`npx tasks install`).
 Every new agent that reads `TASKS.md` or ships first-class `/next-task`
 support is a milestone.
 

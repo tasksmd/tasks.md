@@ -22,13 +22,13 @@ https://github.com/tasksmd/tasks.md.
 
 ## What the agent does
 
-The agent follows the canonical [`commands/setup.md`](../../commands/setup.md) workflow — which ships pre-generated as a `/setup` command for Claude Code, Codex, Cursor, and Gemini CLI, so the steps are identical across agents (VISION G2):
+The agent follows the [`setup` skill](../../skills/setup/SKILL.md) — one plain skill folder that Claude Code, Codex, Cursor, and Gemini CLI all load as is, so the steps are identical across agents (VISION G2):
 
 1. **Confirm the repo root** (`git rev-parse --show-toplevel`).
 2. **Create `TASKS.md`** if missing (never overwrite an existing one).
 3. **Merge** the `## Task Management` section into `AGENTS.md` — exactly once.
-4. **Install its own command.** With Node: `tasks install --agent <self>` (force-installs even if the agent's config dir doesn't exist yet). Without Node: write the command file directly.
-5. **Verify**: `npx -y @tasks-md/lint TASKS.md` exits 0, `AGENTS.md` has exactly one `## Task Management` section, the command file exists.
+4. **Install its own skills.** With Node: `tasks install --agent <self>` (force-installs even if the agent's config dir doesn't exist yet). Without Node: copy the skill folders directly.
+5. **Verify**: `npx -y @tasks-md/lint TASKS.md` exits 0, `AGENTS.md` has exactly one `## Task Management` section, the `next-task` skill folder exists.
 6. **Report** what it did.
 
 ## Why it's safe to re-run
@@ -37,7 +37,7 @@ Every step is idempotent — `tasks init` merges rather than clobbers, `tasks in
 
 ## Node-optional
 
-The CLI path (`tasks init` + `tasks install --agent <self>`) is preferred when `npx`/Node is available. When it isn't, the prompt instructs the agent to write `TASKS.md`, the `AGENTS.md` section, and its command file directly from the spec — the format is plain markdown with no tooling dependency.
+The CLI path (`tasks init` + `tasks install --agent <self>`) is preferred when `npx`/Node is available. When it isn't, the prompt instructs the agent to write `TASKS.md`, the `AGENTS.md` section, and its skill folders directly from the repo — the format is plain markdown with no tooling dependency.
 
 ## GitHub-repo extras (optional)
 
@@ -45,6 +45,6 @@ The agent can offer to add the reusable lint CI workflow (`.github/workflows/tas
 
 ## Related
 
-- [`commands/setup.md`](../../commands/setup.md) — canonical setup workflow (generated per agent)
+- [`skills/setup/SKILL.md`](../../skills/setup/SKILL.md) — the setup workflow (one folder for every agent)
 - [Story 01](01-agents-know-what-to-work-on.md) — `tasks init` scaffolding
 - [Story 03](03-agents-work-through-queue.md) — `tasks install` auto-detect

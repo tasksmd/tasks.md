@@ -165,8 +165,6 @@ describe("pickBestTask", () => {
 });
 
 describe("listTasks", () => {
-  // Same filter contract as `packages/mcp/src/tools.ts:listTasksFromFiles`.
-  // Update both in lockstep when changing filter behavior.
   const FIXTURE = [
     "# Tasks", "",
     "## P0", "",
@@ -276,7 +274,7 @@ describe("CLI", () => {
   // of MCP list_tasks)" back to `list`) fails CI immediately.
   it("every visible command description is verb-first, no parens, ≤60 chars", () => {
     const visibleCommands = [
-      "init", "generate-commands", "install", "watch", "sync",
+      "init", "install", "watch", "sync",
       "pick", "list", "stats", "diff",
     ];
     for (const cmd of visibleCommands) {

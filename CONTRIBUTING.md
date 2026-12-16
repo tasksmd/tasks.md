@@ -1,7 +1,8 @@
 # Contributing to TASKS.md
 
 Thanks for your interest in TASKS.md. This repo defines the TASKS.md format
-and ships a small set of tools (`parser`, `lint`, `mcp`, `cli`) that make
+and ships a small set of tools (`parser`, `lint`, `cli`, and the agent skills in
+[`skills/`](skills/)) that make
 the format useful for humans and AI agents.
 
 This is a small personal open-source project. Contributions of all sizes
@@ -29,7 +30,6 @@ This is an npm workspace. Each package lives under `packages/`:
 | `@tasks-md/parser`  | Parse TASKS.md files into structured tasks          |
 | `@tasks-md/lint`    | Validate TASKS.md files against the spec            |
 | `@tasks-md/cli`     | `tasks` command for everyday queue management       |
-| `tasks-mcp`         | MCP server exposing TASKS.md to AI agents           |
 
 The canonical format lives in [`spec.md`](spec.md); examples live in
 [`examples/`](examples/).
@@ -115,7 +115,7 @@ reference the relevant section.
 ## Releasing (maintainers only)
 
 Releases ship the npm packages under `packages/` — `@tasks-md/parser`, `@tasks-md/lint`,
-`@tasks-md/cli`, and `tasks-mcp` — from a single GitHub release tag.
+and `@tasks-md/cli` — from a single GitHub release tag.
 
 The flow:
 

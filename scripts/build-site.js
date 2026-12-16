@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-// Generates docs/index.html from docs/template.html + spec.md + commands/ directory.
+// Generates docs/index.html from docs/template.html + spec.md + the skills/ list.
 // Run: node scripts/build-site.js
 
-import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,7 +11,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SPEC_PATH = join(ROOT, "spec.md");
 const TEMPLATE_PATH = join(ROOT, "docs", "template.html");
 const OUTPUT_PATH = join(ROOT, "docs", "index.html");
-const COMMANDS_DIR = join(ROOT, "commands");
 
 const spec = readFileSync(SPEC_PATH, "utf-8");
 const template = readFileSync(TEMPLATE_PATH, "utf-8");
@@ -84,45 +83,18 @@ function extractFormatTable() {
   return rows.join("\n");
 }
 
-// ── Generate install table from commands/ directory ──
+// ── Generate install table: every agent copies the same skill folders ──
 
-const AGENT_CONFIG = {
-  claude: {
-    name: "Claude Code",
-    install: "cp -r commands/claude/skills/next-task .claude/skills/",
-  },
-  codex: {
-    name: "Codex",
-    install: "cp -r commands/codex/skills/next-task .agents/skills/",
-  },
-  cursor: {
-    name: "Cursor",
-    install: "cp commands/cursor/next-task.md .cursor/commands/",
-  },
-  gemini: {
-    name: "Gemini CLI",
-    install: "cp commands/gemini/next-task.toml .gemini/commands/",
-  },
-};
+const AGENT_CONFIG = [
+  { name: "Claude Code", install: "cp -r skills/* .claude/skills/" },
+  { name: "Codex", install: "cp -r skills/* .agents/skills/" },
+  { name: "Cursor", install: "cp -r skills/* .cursor/skills/" },
+  { name: "Gemini CLI", install: "cp -r skills/* .gemini/skills/" },
+];
 
 function generateInstallTable() {
-  const agents = readdirSync(COMMANDS_DIR).filter((entry) => {
-    const fullPath = join(COMMANDS_DIR, entry);
-    return statSync(fullPath).isDirectory() && entry in AGENT_CONFIG;
-  });
-
-  // Sort to match config order
-  agents.sort(
-    (a, b) =>
-      Object.keys(AGENT_CONFIG).indexOf(a) -
-      Object.keys(AGENT_CONFIG).indexOf(b)
-  );
-
-  return agents
-    .map((agent) => {
-      const config = AGENT_CONFIG[agent];
-      return `          <tr>\n            <td>${config.name}</td>\n            <td><code>${config.install}</code></td>\n          </tr>`;
-    })
+  return AGENT_CONFIG
+    .map((config) => `          <tr>\n            <td>${config.name}</td>\n            <td><code>${config.install}</code></td>\n          </tr>`)
     .join("\n");
 }
 

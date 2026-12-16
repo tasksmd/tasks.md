@@ -57,15 +57,28 @@ Use this output to decide where to start — do not re-run these unless state ch
 
 ## Backend mode
 
-This repo's task **backend** decides how you claim and complete. Check `.tasksmd.json` at the git root (default: the file backend):
+This repo's task **backend** decides how you claim and complete. Read `task_backend:` in `Agentfile.yaml`, then `.agents/tasks.config.yaml`, then `"backend"` in `.tasksmd.json` at the git root (default: the file backend):
 
-- **File backend** (`tasks-md` — no `.tasksmd.json`, or `"backend": "tasks-md"`): `TASKS.md` is the source of truth. You claim by appending `(@you)` to the task line and complete by removing the task block — the file-backend mechanics described throughout this command. Claiming is best-effort; two agents can race.
-- **Generated backend** (`"backend": "git-native"` or `"github-issues"`): `TASKS.md` is a **generated snapshot you must NOT hand-edit**. Mutate task state through the CLI so the change is collision-free (git-native) or reaches the tracker (issues):
-  - claim: `tasks claim <id>` — git-native returns a `claimId` fencing token; a lost race exits nonzero, so pick another task.
+- **File backend** (`tasks-md` — nothing declared, or `tasks-md`): `TASKS.md` is the source of truth. You claim by appending `(@you)` to the task line and complete by removing the task block — the file-backend mechanics described throughout this command. Claiming is best-effort; two agents can race.
+- **git-native backend**: `TASKS.md` is a **generated snapshot you must NOT hand-edit**. Mutate task state through the CLI so the change is collision-free:
+  - claim: `tasks claim <id>` — it returns a `claimId` fencing token; a lost race exits nonzero, so pick another task.
   - complete: `tasks complete <id>` · release: `tasks unclaim <id>` · add: `tasks create "<title>"` · update: `tasks update <id>`.
   - read the live queue with `tasks list` / `tasks pick`, never by trusting a possibly-stale `TASKS.md`.
+- **github-issues backend**: GitHub issues are the only source. There is no `TASKS.md`; never create one. Run `gh` yourself (the repo comes from `repo:` in `Agentfile.yaml`, or the current repo):
 
-The `tasks-mcp` tools and these CLI commands resolve the backend for you — prefer them. The rest of this command describes the **file-backend** mechanics; in a generated backend, substitute the matching CLI op wherever it says "append `(@you)`" or "remove the block".
+```bash
+gh issue list --label tasks.md --state open --json number,title,labels,assignees --limit 200
+gh issue view <n> --json number,title,body,labels,assignees
+gh issue edit <n> --add-assignee @me
+gh issue create --label tasks.md --label priority/P2 --title "<title>" --body-file <body.md>
+```
+
+  - pick: the lowest `priority/P0`..`priority/P3` label wins; skip issues with an assignee and issues whose body names an open blocker.
+  - claim: `gh issue edit <n> --add-assignee @me` — re-read the issue; if someone else is also assigned, release (`gh issue edit <n> --remove-assignee @me`) and pick again.
+  - complete: merge a PR whose body says `Closes #<n>`. Close by hand only for work with no PR.
+  - The `task-ops` skill has every operation (list, pick, claim, release, complete, add, enrich) for each backend.
+
+The rest of this command describes the **file-backend** mechanics; in another backend, substitute the matching operation above wherever it says "append `(@you)`" or "remove the block".
 
 ## Workspace detection
 
@@ -244,7 +257,7 @@ Treat a task with a non-empty `**Blocked**:` line as blocked even if it has no `
 
 If everything is blocked or claimed, tell the user and suggest unblocking actions.
 
-> **MCP shortcut:** If `tasks-mcp` is available, use `pick_task` — it applies these rules automatically.
+> **Shortcut:** `tasks pick` applies these rules automatically (the `task-ops` skill covers the github-issues backend).
 
 ## Refuse forbidden work {#refuse-forbidden-work}
 
@@ -356,14 +369,14 @@ The plan file lives as long as the task does. When the task ships, the plan file
 
 ## Claim and do the work
 
-> **MCP shortcut:** `claim_task` in `tasks-mcp` does this automatically (and resolves the backend).
+> **Shortcut:** `tasks claim <id>` does this automatically and resolves the backend (the `task-ops` skill covers the github-issues backend).
 >
-> **Generated backend** (git-native / github-issues — see [Backend mode](#backend-mode)): run `tasks claim <id>` instead of editing the line below. Do not hand-edit the generated `TASKS.md`.
+> **Other backends** (see [Backend mode](#backend-mode)): on git-native run `tasks claim <id>`; on github-issues run `gh issue edit <n> --add-assignee @me`. Do not edit the line below; never hand-edit a generated `TASKS.md`.
 
 **File backend only** — add your identity to the task line:
 
 ```markdown
-- [ ] The task description (@claude-code, @claude-code-2)
+- [ ] The task description (@agent, @agent-2)
 ```
 
 Create a branch and do the work:
@@ -404,7 +417,7 @@ While implementing, you have deep context about the code you're touching. **Acti
 **What to look for:**
 - Bugs, edge cases, missing error handling in code you're reading
 - Missing tests for critical code paths you discover
-- TODOs, FIXMEs, or HACKs in files you touch
+- Leftover TODO, FIXME, or HACK markers in files you touch
 - Stale comments or docs referencing changed/deleted code
 - Code duplication near your changes
 - Security concerns (hardcoded secrets, missing validation, unsafe patterns)
@@ -435,9 +448,9 @@ Verify the implementation is complete:
 
 ## Ship it {#ship-it}
 
-> **MCP shortcut:** `complete_task` in `tasks-mcp` does this automatically (and resolves the backend).
+> **Shortcut:** `tasks complete <id>` does this automatically and resolves the backend (the `task-ops` skill covers the github-issues backend).
 >
-> **Generated backend** (git-native / github-issues — see [Backend mode](#backend-mode)): run `tasks complete <id>` to record completion (git-native appends a `completed` event; issues closes the issue). The generated `TASKS.md` is refreshed by its projection job — do not hand-remove the block.
+> **Other backends** (see [Backend mode](#backend-mode)): on git-native run `tasks complete <id>` (it appends a `completed` event; the projection job refreshes the generated `TASKS.md` — do not hand-remove the block). On github-issues the merged PR's `Closes #<n>` closes the issue.
 
 **File backend** — every commit that completes a task MUST also remove that task from TASKS.md. No exceptions. If you forget, go back and amend the commit before pushing.
 

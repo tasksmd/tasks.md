@@ -16,9 +16,9 @@ Set up the [TASKS.md](https://github.com/tasksmd/tasks.md) task queue and the `/
 
 3. **Merge the Task Management section into `AGENTS.md`.** Ensure `AGENTS.md` has exactly one `## Task Management` section telling agents to read `TASKS.md`, pick the highest-priority unblocked task, claim it with their id, and remove the block on completion. If the section already exists, leave it. With Node present, `npx -y @tasks-md/cli init` does steps 2–3 idempotently.
 
-4. **Install your own command.** Install `/next-task` (and `/lint-tasks`) for yourself:
-   - **Node present:** `npx -y @tasks-md/cli install --agent claude` — `--agent` force-installs even if your config dir does not exist yet.
-   - **No Node:** write your command file directly from the canonical command text (see [`commands/README.md`](https://github.com/tasksmd/tasks.md/blob/main/commands/README.md) for the per-agent install path) into your agent's command directory.
+4. **Install the skills for yourself.** Every skill is one plain folder (`skills/<name>/SKILL.md`) that each agent loads as is:
+   - **Node present:** `npx -y @tasks-md/cli install --agent <your-agent>` (`claude`, `codex`, `cursor` or `gemini`) — `--agent` force-installs even if your config dir does not exist yet.
+   - **No Node:** copy each folder from [`skills/`](https://github.com/tasksmd/tasks.md/tree/main/skills) into your agent's skills directory (see [`skills/README.md`](https://github.com/tasksmd/tasks.md/blob/main/skills/README.md) for the path).
 
 5. **(Optional) GitHub repo extras — offer, do not force.**
    - Add the reusable lint workflow `.github/workflows/tasks-lint.yml`.
@@ -27,11 +27,11 @@ Set up the [TASKS.md](https://github.com/tasksmd/tasks.md) task queue and the `/
 6. **Verify before reporting done.**
    - `npx -y @tasks-md/lint TASKS.md` exits 0.
    - `AGENTS.md` has exactly one `## Task Management` section.
-   - Your own command file exists at the right project-local path.
+   - Your own `next-task` skill folder exists at the right project-local path.
    - Last, with Node present: `npx -y @tasks-md/cli doctor` prints no `✗` line. Fix each `⚠` it can (the line names the command).
 
 7. **Report.** Tell the user what you created/installed, paste the `tasks doctor` result, and say that they can now run `/next-task`.
 
 ### Idempotency + Node-optional fallback
 
-Re-running is safe: it merges, never clobbering an existing `TASKS.md` or duplicating the `AGENTS.md` section. If `npx`/Node is available, prefer `tasks init` + `tasks install --agent claude`; otherwise write `TASKS.md`, the `AGENTS.md` `## Task Management` section, and your command file directly from the spec — the format is plain markdown, no tooling required.
+Re-running is safe: it merges, never clobbering an existing `TASKS.md` or duplicating the `AGENTS.md` section. If `npx`/Node is available, prefer `tasks init` + `tasks install --agent <your-agent>`; otherwise write `TASKS.md`, the `AGENTS.md` `## Task Management` section, and copy the skill folders directly from the spec — the format is plain markdown, no tooling required.

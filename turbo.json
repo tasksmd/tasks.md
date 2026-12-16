@@ -28,12 +28,12 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!dist/**",
-        "!commands/**",
-        "$TURBO_ROOT$/commands/**"
+        "!skills/**",
+        "$TURBO_ROOT$/skills/**"
       ],
       "outputs": [
         "dist/**",
-        "commands/**"
+        "skills/**"
       ]
     },
     "test": {
@@ -53,13 +53,12 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "!dist/**",
-        "!commands/**",
+        "!skills/**",
         "$TURBO_ROOT$/.github/**",
-        "$TURBO_ROOT$/commands/**",
+        "$TURBO_ROOT$/skills/**",
         "$TURBO_ROOT$/docs/templates/**",
         "$TURBO_ROOT$/scripts/**",
-        "$TURBO_ROOT$/packages/*/package.json",
-        "$TURBO_ROOT$/packages/mcp/src/events.ts"
+        "$TURBO_ROOT$/packages/*/package.json"
       ],
       "outputs": []
     },
@@ -73,7 +72,7 @@
         "packages/*/src/**",
         "packages/*/README.md",
         "!**/dist/**",
-        "!packages/cli/commands/**"
+        "!packages/cli/skills/**"
       ],
       "outputs": []
     },
@@ -81,7 +80,6 @@
       "dependsOn": [
         "@tasks-md/parser#build",
         "@tasks-md/lint#build",
-        "tasks-mcp#build",
         "@tasks-md/cli#build"
       ],
       "inputs": [

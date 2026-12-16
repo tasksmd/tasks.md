@@ -28,7 +28,7 @@ This folder also holds the website (`index.html`, `template.html`, `style.css`).
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | How do I propose a change to the spec or the tools? | human |
 | [`task-policy-snippet.md`](task-policy-snippet.md) | Which task-policy snippet do other repos copy into their `AGENTS.md`? | both |
 | [`templates/`](templates/) | Which template do I copy for a task plan? | agent |
-| [`../commands/README.md`](../commands/README.md) | How do I install and use `/next-task` and `/lint-tasks`? | both |
+| [`../skills/README.md`](../skills/README.md) | How do I install and use the agent skills (`/next-task`, `task-ops`, `/lint-tasks`, …)? | both |
 
 ## Reference
 
@@ -43,7 +43,6 @@ This folder also holds the website (`index.html`, `template.html`, `style.css`).
 | [`security/`](security/) | What is the threat model for git-native claims? | both |
 | [`../packages/cli/README.md`](../packages/cli/README.md) | Which commands does the `tasks` CLI have? | both |
 | [`../packages/lint/README.md`](../packages/lint/README.md) | Which rules does the linter check? | both |
-| [`../packages/mcp/README.md`](../packages/mcp/README.md) | Which tools does the MCP server expose? | both |
 | [`../packages/parser/README.md`](../packages/parser/README.md) | What does the parser API return? | agent |
 
 ## Explanation

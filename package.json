@@ -8,7 +8,7 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build -w packages/parser && npm run build -w packages/conformance && npm run build -w packages/lint -w packages/mcp -w packages/cli",
+    "build": "npm run build -w packages/parser && npm run build -w packages/conformance && npm run build -w packages/lint -w packages/cli",
     "build:site": "node scripts/build-site.js",
     "lint": "(test ! -f TASKS.md || node packages/lint/dist/cli.js --require-prereg TASKS.md) && node scripts/check-docs-backend-drift.mjs && npm run lint:volatile-counts && npm run lint:docs-contract && npm run lint:commit-types && npm run lint:changelog && npm run lint:proof",
     "lint:commit-types": "node --test scripts/check-command-commit-types.test.mjs && node scripts/check-command-commit-types.mjs",

@@ -22,7 +22,7 @@ TASKS.md is a spec, not a product. The user stories below cover both **spec user
 | 7 | [Monitor queue health at a glance](07-monitor-queue-health.md) | `tasks stats`, `tasks diff`, `tasks list` |
 | 8 | [Rich task metadata for blocked, multi-session, and decomposed work](08-rich-task-metadata.md) | `**Blocked**`, `**Research**`, `**Last-enriched**`, `**Parent**`, standing audit loops, file-level + section-level `<!-- policy: -->` comments |
 | 9 | [Standing audit loops in practice](09-standing-audit-loops.md) | One TASKS.md task block + `**Tags**: standing-loop` — `pickBestTask` skips it during normal walks; `/next-task standing-audit-gap-loop` targets it on demand |
-| 10 | [One-prompt setup](10-one-prompt-setup.md) | Paste one prompt; the agent runs [`commands/setup.md`](../../commands/setup.md) — creates TASKS.md, merges AGENTS.md, installs `/next-task` for itself, verifies |
+| 10 | [One-prompt setup](10-one-prompt-setup.md) | Paste one prompt; the agent runs the [`setup` skill](../../skills/setup/SKILL.md) — creates TASKS.md, merges AGENTS.md, installs `/next-task` for itself, verifies |
 
 ## Automation Status
 
@@ -32,9 +32,9 @@ All originally-identified automation gaps have been implemented:
 |---------|-------|--------|
 | `tasks init` scaffolding | [01](01-agents-know-what-to-work-on.md) | ✅ `tasks init` |
 | `tasks install` auto-detect | [03](03-agents-work-through-queue.md) | ✅ `tasks install` |
-| Write-once commands (canonical + generate) | [03](03-agents-work-through-queue.md) | ✅ `tasks generate-commands` + CI drift check |
-| Deterministic `pick_task` | [07](07-monitor-queue-health.md) | ✅ `tasks pick` + `tasks-mcp` MCP tool |
-| CLI ↔ MCP `list_tasks` parity | [07](07-monitor-queue-health.md#enumerate-tasks-programmatically) | ✅ `tasks list` (same filters as MCP) |
+| Write-once skills (one folder for every agent) | [03](03-agents-work-through-queue.md) | ✅ [`skills/`](../../skills/) + `tasks install` |
+| Deterministic pick | [07](07-monitor-queue-health.md) | ✅ `tasks pick` + the `task-ops` skill |
+| Scriptable task list | [07](07-monitor-queue-health.md#enumerate-tasks-programmatically) | ✅ `tasks list --json` |
 | Linter `--fix` mode | [01](01-agents-know-what-to-work-on.md#keeping-the-queue-valid) | ✅ `npx @tasks-md/lint --fix` (canonical lint surface) |
 | GitHub Issues `--merge` mode | [06](06-issue-tracker-flows-to-agents.md) | ✅ `tasks sync github --merge` |
 | Jira bridge | [06](06-issue-tracker-flows-to-agents.md#jira-sync) | ✅ `tasks sync jira` |
@@ -69,4 +69,4 @@ Every story above works the same way for the human: **humans read the queue and 
 |----------|------|
 | [AGENTS.md](https://agents.md/) | Tells agents **how** to work |
 | [TASKS.md](https://github.com/tasksmd/tasks.md) | Tells agents **what** to work on |
-| [MCP](https://modelcontextprotocol.io/) | `tasks-mcp` provides programmatic access |
+| [Agent Skills](https://agentskills.io/) | [`skills/`](../../skills/) give every agent the same task workflows |
