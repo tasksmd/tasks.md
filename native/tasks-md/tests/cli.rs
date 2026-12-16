@@ -142,3 +142,21 @@ fn help_and_version_exit_0() {
     assert_eq!(out.status.code(), Some(0));
     assert!(String::from_utf8_lossy(&out.stdout).starts_with("tasks-md "));
 }
+
+#[test]
+fn lint_resolves_ids_after_fixes_and_reports_both_files() {
+    let a = write_body("a.md", "# Tasks\n## P0\n- [ ] A\n  **ID**: shared\n");
+    let b = write_body("b.md", "# Tasks\n## P1\n- [ ] B\n  - **ID**: shared\n");
+    let out = run(
+        &["lint", "--fix", a.to_str().unwrap(), b.to_str().unwrap()],
+        None,
+    );
+    assert_eq!(out.status.code(), Some(1));
+    assert!(stderr(&out).contains("b.md:4: duplicate ID 'shared'"));
+    assert!(stderr(&out).contains("a.md:4"));
+    assert_eq!(
+        run(&["lint", a.to_str().unwrap()], None).status.code(),
+        Some(0)
+    );
+    assert_eq!(run(&["lint"], None).status.code(), Some(2));
+}

@@ -1,8 +1,9 @@
-//! `tasks-md`: native checks for tasks.md task issues.
+//! `tasks-md`: native checks for tasks.md queues and issues.
 //!
-//! Exit codes: 0 pass, 1 the body has problems, 2 usage or read error.
+//! Exit codes: 0 pass, 1 validation failed, 2 usage or read error.
 
 mod check;
+mod lint;
 
 use std::io::Read;
 use std::process::ExitCode;
@@ -11,6 +12,7 @@ const USAGE: &str = "\
 Usage: tasks-md <command>
 
 Commands:
+  lint [options] <path>...  Validate TASKS.md files or directories.
   check-issue <file|->  Check that an issue body fills Hypothesis, Measurement,
                         Success, Pivot and Anchor. `-` reads stdin.
   help                  Print this help.
@@ -19,7 +21,7 @@ Options:
   -h, --help            Print this help.
   -V, --version         Print the version.
 
-Exit codes: 0 pass, 1 the body has problems, 2 usage or read error.";
+Exit codes: 0 pass, 1 validation failed, 2 usage or read error.";
 
 fn usage_error(message: &str) -> ExitCode {
     eprintln!("tasks-md: {message}\n\n{USAGE}");
@@ -61,6 +63,7 @@ fn check_issue(args: &[String]) -> ExitCode {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
+        Some("lint") => lint::run(&args[1..]),
         Some("check-issue") => check_issue(&args[1..]),
         Some("help" | "-h" | "--help") => {
             println!("{USAGE}");

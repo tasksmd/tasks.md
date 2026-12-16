@@ -3,10 +3,12 @@ name = "tasks-md"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Native checks for tasks.md task issues"
+description = "Native checks for tasks.md queues and issues"
 license = "MIT"
 
-# No dependencies: a small, fast binary that brew can ship on its own.
+[dependencies]
+regex-lite = "0.1"
+json = "0.12"
 
 [[bin]]
 name = "tasks-md"

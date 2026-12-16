@@ -473,6 +473,8 @@ gh issue view 12 --json body --jq .body | tasks-md check-issue - # exit 1: print
 
 ### Linter
 
+For offline validation without Node.js, install [the native binary](native/tasks-md/) and run `tasks-md lint TASKS.md`. The `lint-tasks` skill passes all queues together to catch duplicate IDs across files.
+
 The [`@tasks-md/lint`](packages/lint/) CLI validates TASKS.md files against the spec — checks structure, priority ordering, ID format, duplicate IDs, dangling blocker references, and tag casing. Directory targets include direct `.md` files and nested `TASKS.md` files for monorepos.
 
 ```bash

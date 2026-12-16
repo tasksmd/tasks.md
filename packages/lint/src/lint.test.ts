@@ -1,17 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { spawnSync } from "node:child_process";
+import { runLint } from "./cli.test-utils.js";
 import { writeFileSync, readFileSync, mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-
-const CLI = join(import.meta.dirname, "..", "dist", "cli.js");
 
 function lint(content: string, filename = "TASKS.md") {
   const dir = mkdtempSync(join(tmpdir(), "tasks-lint-test-"));
   const file = join(dir, filename);
   writeFileSync(file, content);
   try {
-    const result = spawnSync("node", [CLI, file], { encoding: "utf-8" });
+    const result = runLint(file);
     return {
       exitCode: result.status ?? 1,
       stdout: result.stdout,
@@ -31,7 +29,7 @@ function lintMultiple(files: Record<string, string>) {
     paths.push(file);
   }
   try {
-    const result = spawnSync("node", [CLI, ...paths], { encoding: "utf-8" });
+    const result = runLint(...paths);
     return {
       exitCode: result.status ?? 1,
       stdout: result.stdout,
@@ -168,7 +166,7 @@ describe("tasks-lint", () => {
       const file = join(dir, "TASKS.md");
       writeFileSync(file, "# Tasks\n\n## P1\n\n- [ ] Task\n  **ID**: task-a\n  **Details**: more\n");
       try {
-        const result = spawnSync("node", [CLI, "--fix", file], { encoding: "utf-8" });
+        const result = runLint("--fix", file);
         expect(result.status).toBe(0);
         expect(readFileSync(file, "utf-8")).toBe("# Tasks\n\n## P1\n\n- [ ] Task\n  - **ID**: task-a\n  - **Details**: more\n");
       } finally {
@@ -599,14 +597,12 @@ describe("tasks-lint", () => {
 
   describe("CLI behavior", () => {
     it("exits 2 with no arguments", () => {
-      const result = spawnSync("node", [CLI], { encoding: "utf-8" });
+      const result = runLint();
       expect(result.status).toBe(2);
     });
 
     it("exits 2 for nonexistent file", () => {
-      const result = spawnSync("node", [CLI, "/tmp/nonexistent-tasks-file.md"], {
-        encoding: "utf-8",
-      });
+      const result = runLint("/tmp/nonexistent-tasks-file.md");
       expect(result.status).toBe(2);
     });
 
@@ -621,7 +617,7 @@ describe("tasks-lint", () => {
         "# Tasks\n\n## P1\n\n- [ ] Task B\n"
       );
       try {
-        const result = spawnSync("node", [CLI, dir], { encoding: "utf-8" });
+        const result = runLint(dir);
         expect(result.stdout).toMatch(/2 file/);
       } finally {
         rmSync(dir, { recursive: true });
@@ -641,7 +637,7 @@ describe("tasks-lint", () => {
         "This nested package README is not a task queue.\n"
       );
       try {
-        const result = spawnSync("node", [CLI, dir], { encoding: "utf-8" });
+        const result = runLint(dir);
         expect(result.status).toBe(0);
         expect(result.stdout).toMatch(/1 file/);
       } finally {
@@ -679,7 +675,7 @@ describe("tasks-lint", () => {
         "# Tasks\n\n## P1\n\n- [ ] Valid task\n"
       );
       try {
-        const result = spawnSync("node", [CLI, dir], { encoding: "utf-8" });
+        const result = runLint(dir);
         expect(result.status, result.stderr).toBe(0);
         // Only `valid-fixture.md` should be linted — the four doc files
         // are skipped by name.
@@ -712,7 +708,7 @@ describe("tasks-lint", () => {
         ].join("\n")
       );
       try {
-        const result = spawnSync("node", [CLI, "--fix", file], { encoding: "utf-8" });
+        const result = runLint("--fix", file);
         expect(result.status).toBe(0);
         expect(result.stderr).not.toMatch(/orphaned metadata/);
         expect(result.stdout).toMatch(/fixed 1 issue/);
@@ -741,7 +737,7 @@ describe("tasks-lint", () => {
         ].join("\n")
       );
       try {
-        const result = spawnSync("node", [CLI, "--fix", file], { encoding: "utf-8" });
+        const result = runLint("--fix", file);
         expect(result.status).toBe(1);
         expect(result.stderr).toMatch(/must be kebab-case/);
         expect(result.stderr).toMatch(/TASKS\.md:6: ID 'Not Kebab'/);
@@ -824,7 +820,7 @@ describe("one task source per repo", () => {
       writeFileSync(file, content);
     }
     try {
-      const result = spawnSync("node", [CLI, join(dir, "TASKS.md")], { encoding: "utf-8" });
+      const result = runLint(join(dir, "TASKS.md"));
       return { exitCode: result.status ?? 1, stderr: result.stderr };
     } finally {
       rmSync(dir, { recursive: true });

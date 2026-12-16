@@ -27,46 +27,28 @@ done < "$TMPDIR/task-issues.txt"
 
 Report each issue it names (`#12: missing: Pivot`), or "all task issues pass". Fix a body with `gh issue edit <n> --body-file <body.md>` only when the user asks. Stop here; the rest of this skill is for `TASKS.md` files.
 
-## Find all TASKS.md files
+## Lint file queues
+
+Use [tasks-md](https://github.com/tasksmd/tasks.md/tree/main/native/tasks-md). Pass all queues together so IDs and blockers resolve across packages. Run in Bash.
 
 ```bash
-fd TASKS.md "$git_root" --type f --exclude node_modules --exclude .git
-```
-
-If `fd` is not available:
-
-```bash
-find "$git_root" -name TASKS.md -not -path '*/node_modules/*' -not -path '*/.git/*'
-```
-
-## Lint each file
-
-Run the linter on every discovered file:
-
-```bash
-npx @tasks-md/lint <file>
-```
-
-Or if installed locally:
-
-```bash
-npx tasks-lint <file>
+queues=()
+while IFS= read -r -d '' file; do queues+=("$file"); done < <(
+  find "$git_root" \( -name node_modules -o -name .git \) -prune -o -type f -name TASKS.md -print0
+)
+if (( ${#queues[@]} )); then tasks-md lint "${queues[@]}"; else echo "No TASKS.md files"; fi
 ```
 
 ## Fix mode
 
-Auto-fix: removes completed `[x]` task blocks and cleans up extra blank lines:
-
-```bash
-npx @tasks-md/lint --fix <file>
-```
+When asked, run `tasks-md lint --fix "${queues[@]}"` to remove completed tasks, add missing metadata dashes and collapse extra blank lines.
 
 ## What the linter checks
 
 - `# Tasks` heading exists as the first line
 - Priority sections are `## P0`, `## P1`, `## P2`, `## P3` in ascending order
 - Tasks use checkbox format: `- [ ] Task description`
-- Task IDs are kebab-case and unique across the file
+- Task IDs are kebab-case and unique across all files
 - `**Blocked by**` references point to existing task IDs (no dangling references)
 - Metadata uses bold labels indented under the task, including `**ID**:`, `**Tags**:`, `**Details**:`, `**Files**:`, `**Acceptance**:`, `**Plan**:`, `**Blocked by**:`, `**Blocked**:`, `**Parent**:`, `**Research**:`, `**Last-enriched**:`
 - No `[x]` completed tasks (completed tasks should be removed entirely)
@@ -90,6 +72,6 @@ When you review a TASKS.md file, prefer claimed (`(@agent-id)`) tasks that have
 a matching `docs/plans/<task-id>.md` file alongside the implementation. The
 file's absence is a smell, not an error — trivial tasks (single file, <30
 minutes, obvious fix) legitimately skip the plan step per the `/next-task`
-"Plan and validate" rules. `@tasks-md/lint` does NOT fail when a plan file is
+"Plan and validate" rules. `tasks-md lint` does NOT fail when a plan file is
 missing; the operator catches this in PR review. A hard CI gate is deferred to
 a follow-up task; see `lint-tasks-md-plan-required-gate`.
