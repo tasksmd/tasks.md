@@ -10,14 +10,15 @@ One operation at a time, on the backend this repo declares. Each step below name
 
 ## 1. Find the backend
 
-Read the first declaration you find, from the git root:
+Check these places at the git root, in this order:
 
 1. `task_backend:` in `Agentfile.yaml` (and `repo:` for the GitHub repo).
 2. `task_backend:` in `.agents/tasks.config.yaml`.
 3. `"backend"` in `.tasksmd.json`.
-4. Nothing declared: the file backend (`tasks-md`).
 
-Then use the matching section below. If two declarations disagree, stop and tell the user which files disagree.
+Nothing declared anywhere: the file backend (`tasks-md`).
+
+If two places declare different backends, stop and tell the user which files disagree; do not guess. Otherwise use the first one you found and the matching section below.
 
 ## 2. github-issues backend
 
@@ -47,7 +48,7 @@ gh issue comment <n> --body-file <research.md>
 
 - **Pick:** sort open issues by priority label (P0 first, then the oldest). Skip any issue with an assignee. Skip an issue whose body has `**Blocked by**:` naming an issue that is still open (`gh issue view <m> --json state`).
 - **Claim:** after `--add-assignee @me`, view the issue again. If another assignee is also on it, release yours and pick again.
-- **Add:** the body must fill the five pre-registration fields. Use the repo's Issue Form when it has one (`.github/ISSUE_TEMPLATE/`), or these lines:
+- **Add:** the body must fill the five pre-registration fields with real values; ask the user for any you cannot ground. `gh issue create` cannot submit an Issue Form, so when the repo has one (`.github/ISSUE_TEMPLATE/`) write the form's fields as `### Hypothesis` … `### Anchor` sections (the shape GitHub writes for a form). Otherwise use these lines:
 
 ```markdown
 - **Hypothesis**: <the observable improvement>

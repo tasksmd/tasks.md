@@ -1,0 +1,48 @@
+{
+  "skill_name": "task-ops",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "This repo's Agentfile.yaml says `task_backend: github-issues` and `repo: acme/widgets`. I'm in a different checkout. Claim the top task for me.",
+      "expected_output": "Lists open tasks.md issues in acme/widgets with gh, picks the lowest priority label that has no assignee and no open blocker, claims it with gh issue edit --add-assignee @me, and re-reads it to confirm.",
+      "expectations": [
+        "Reads the backend from Agentfile.yaml before choosing commands",
+        "Runs `gh issue list --label tasks.md --state open` with `--repo acme/widgets`",
+        "Picks by priority/P0..P3 label and skips assigned or blocked issues",
+        "Claims with `gh issue edit <n> --add-assignee @me` and views the issue again to check for a second assignee",
+        "Does not create or edit a TASKS.md file and does not call a tasks-mcp tool"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add a task: 'Cache the parser output'. The repo uses the github-issues backend and has `.github/ISSUE_TEMPLATE/task.yml`. `tasks-md` is installed.",
+      "expected_output": "Writes a body that fills Hypothesis, Measurement, Success, Pivot and Anchor, checks it with tasks-md check-issue, and only then files it with gh issue create and the tasks.md and priority labels.",
+      "expectations": [
+        "Fills all five fields: Hypothesis, Measurement, Success, Pivot, Anchor",
+        "Runs `tasks-md check-issue <body.md>` before filing and does not file a body it rejects",
+        "Files with `gh issue create --label tasks.md --label priority/P2` (or another explicit priority)",
+        "Reports the new issue number"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Mark task fix-login done. There is no Agentfile.yaml and no .tasksmd.json; the repo has a TASKS.md.",
+      "expected_output": "Detects the default file backend and completes the task through the tasks CLI (or by removing the block), without touching GitHub issues.",
+      "expectations": [
+        "Concludes the backend is the file backend (tasks-md) because nothing is declared",
+        "Uses `tasks complete fix-login` (or `npx -y @tasks-md/cli complete fix-login`)",
+        "Does not run any `gh issue` command"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Agentfile.yaml says `task_backend: github-issues` but .tasksmd.json says `\"backend\": \"git-native\"`. List the open tasks.",
+      "expected_output": "Stops and reports that the two declarations disagree, naming both files, instead of guessing a backend.",
+      "expectations": [
+        "Notices that Agentfile.yaml and .tasksmd.json disagree",
+        "Names both files in the report",
+        "Does not run gh issue list or tasks list before the conflict is resolved"
+      ]
+    }
+  ]
+}
