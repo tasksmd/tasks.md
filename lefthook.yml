@@ -9,4 +9,4 @@ pre-commit:
       run: gitleaks git --staged --redact --no-banner
     lint-tasks:
       glob: "TASKS.md"
-      run: npx -y @tasks-md/lint {staged_files}
+      run: cargo run --quiet --locked --manifest-path native/tasks-md/Cargo.toml -- lint {staged_files}

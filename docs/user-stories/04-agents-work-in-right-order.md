@@ -121,10 +121,10 @@ The agent searches all TASKS.md files when resolving blockers.
 
 ## Linter Support
 
-`@tasks-md/lint` catches common mistakes:
+`tasks-md lint` catches common mistakes:
 
 ```bash
-npx @tasks-md/lint TASKS.md
+tasks-md lint TASKS.md
 ```
 
 - Flags duplicate IDs
@@ -150,7 +150,7 @@ cat > TASKS.md <<'EOF'
   - **ID**: auth-schema
 EOF
 npx -y @tasks-md/cli pick                    # picks the schema task
-npx -y @tasks-md/lint TASKS.md               # exits 0 — `auth-schema` ID resolves
+tasks-md lint TASKS.md               # exits 0 — `auth-schema` ID resolves
 cd .. && rm -rf tmp-tasks-demo
 ```
 

@@ -10,7 +10,7 @@ VERSION="${1:?Usage: sync-versions.sh <version>}"
 # Strip leading 'v' if present (e.g. v0.2.0 → 0.2.0)
 VERSION="${VERSION#v}"
 
-PACKAGES=(parser lint cli)
+PACKAGES=(parser cli)
 
 echo "Syncing all packages to version $VERSION..."
 

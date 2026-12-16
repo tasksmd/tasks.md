@@ -1,10 +1,10 @@
-# @tasks-md/lint GitHub Action
+# Native tasks-md lint action
 
 Validate `TASKS.md` files against the [tasks.md spec](https://github.com/tasksmd/tasks.md).
 
 ## Usage
 
-Add to your workflow:
+Use a runner with stable Rust and Cargo. The action builds the locked crate from the action checkout. The old npm `version` input is retired. Pin the action revision to select the linter.
 
 ```yaml
 - uses: tasksmd/tasks.md/.github/actions/lint@main
@@ -16,7 +16,7 @@ Add to your workflow:
 - uses: tasksmd/tasks.md/.github/actions/lint@main
   with:
     paths: "TASKS.md examples/"
-    version: "0.5.0"
+    fix: true
 ```
 
 ### Full workflow example
@@ -27,9 +27,9 @@ on: [push, pull_request]
 
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: tasksmd/tasks.md/.github/actions/lint@main
 ```
 
@@ -38,4 +38,4 @@ jobs:
 | Input | Description | Default |
 |-------|-------------|---------|
 | `paths` | Space-separated paths to lint | `TASKS.md` |
-| `version` | Version of `@tasks-md/lint` to use | `latest` |
+| `fix` | Apply deterministic fixes in the checkout | `false` |

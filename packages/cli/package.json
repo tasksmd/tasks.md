@@ -24,7 +24,7 @@
   "scripts": {
     "copy-skills": "rm -rf skills && cp -r ../../skills skills",
     "build": "tsc && npm run copy-skills",
-    "test": "vitest run --exclude dist",
+    "test": "cargo build --locked --manifest-path ../../native/tasks-md/Cargo.toml && PATH=\"$PWD/../../native/tasks-md/target/debug:$PATH\" vitest run --exclude dist",
     "test:watch": "vitest",
     "prepublishOnly": "npm run build && npm test"
   },
@@ -43,7 +43,6 @@
   },
   "homepage": "https://tasks.md",
   "dependencies": {
-    "@tasks-md/lint": "^0.11.0",
     "@tasks-md/parser": "^0.11.0",
     "commander": "^13.0.0"
   },

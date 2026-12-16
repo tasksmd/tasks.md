@@ -7,10 +7,13 @@ Anchor. It also checks file queues. Neither command needs Node.js at runtime.
 ## Install
 
 ```bash
-cargo install --path native/tasks-md
+# From any repo
+cargo install --locked --git https://github.com/tasksmd/tasks.md tasks-md
+# From this checkout
+cargo install --locked --path native/tasks-md
 ```
 
-A Homebrew formula in the owner's tap is planned.
+Use stable Rust. Put the Cargo bin directory on PATH for `tasks watch` and generated hooks.
 
 ## Use
 
