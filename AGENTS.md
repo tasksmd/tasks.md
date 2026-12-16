@@ -50,6 +50,7 @@ Do not claim work is complete until those commands pass.
 | Change a skill (`next-task`, `task-ops`, `review-tasks`, …) | `skills/<name>/SKILL.md` | README, `skills/README.md` |
 | Add an agent | `AGENT_MAPPINGS` in `packages/cli/src/commands/install.ts` | `skills/README.md`, [ARCHITECTURE.md](ARCHITECTURE.md#cross-agent-skills) |
 | Change the website | `docs/template.html`, `scripts/build-site.js` | none (`docs/index.html` is generated) |
+| Change the native `tasks-md` binary | `native/tasks-md/` (Rust, `cargo test`) | `native/tasks-md/README.md` |
 | Change CI or release | `.github/workflows/`, `scripts/sync-versions.sh`, `scripts/setup-npm-trusted-publishing.sh` | [docs/release-and-ci.md](docs/release-and-ci.md) |
 | Add or change an example | `examples/` (must stay valid TASKS.md) | README if it shows a new feature |
 | Add a top-level doc | `docs/<name>.md` | a row in [docs/README.md](docs/README.md) |
@@ -79,7 +80,8 @@ This repo keeps its tasks in **GitHub issues** (`Agentfile.yaml` declares
 `task_backend: github-issues`). There is no `TASKS.md` here; never create one.
 List with `gh issue list --label tasks.md --state open`. File with
 `gh issue create --label tasks.md --label priority/P2` and the task template as
-the body (rule-#9 fields included). Claim by assigning yourself
+the body (rule-#9 fields included), or the **Task** Issue Form on the web.
+Check a body first with `tasks-md check-issue <body.md>` (`native/tasks-md`). Claim by assigning yourself
 (`gh issue edit <n> --add-assignee @me`). Finish by merging a PR whose body says
 `Closes #<n>`. Non-trivial tasks need a plan in `docs/plans/<issue-number>.md`.
 Full policy: [docs/editing-rules.md](docs/editing-rules.md#task-queue-policy).

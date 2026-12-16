@@ -1,0 +1,50 @@
+name: native tasks-md
+
+on:
+  pull_request:
+    paths:
+      - "native/**"
+      - ".github/workflows/native-tasks-md.yml"
+  push:
+    branches: [main]
+    paths:
+      - "native/**"
+      - ".github/workflows/native-tasks-md.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: native/tasks-md
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Test
+        run: cargo test
+      - name: Exit codes on fixture bodies
+        run: |
+          cargo build --release
+          bin=target/release/tasks-md
+          for f in Hypothesis Measurement Success Pivot Anchor; do
+            printf '### %s\n\nvalue for %s\n\n' "$f" "$f"
+          done > complete.md
+          sed 's/^value for Pivot$/_No response_/' complete.md > incomplete.md
+          "$bin" check-issue complete.md
+          set +e
+          "$bin" check-issue incomplete.md
+          rc=$?
+          set -e
+          if [ "$rc" -ne 1 ]; then
+            echo "expected exit 1 for a blank Pivot, got $rc"
+            exit 1
+          fi

@@ -45,6 +45,8 @@ tasks.md/
 |   +-- parser/                     # @tasks-md/parser TypeScript package
 |   +-- lint/                       # @tasks-md/lint and tasks-lint binary
 |   +-- cli/                        # @tasks-md/cli and tasks binary
++-- native/tasks-md/                # Native `tasks-md check-issue` (Rust, no dependencies)
++-- .github/ISSUE_TEMPLATE/task.yml # Task Issue Form with the five pre-registration fields
 ```
 
 ## Packages
