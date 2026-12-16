@@ -13,7 +13,7 @@ safe to rerun.
    step. In short: `npx -y @tasks-md/cli init --install`, then
    `npx -y @tasks-md/cli install --agent <your-name>`.
 3. **Run the doctor and fix each failing line.**
-   `npx -y @tasks-md/lint TASKS.md` must exit 0. `npx -y @tasks-md/cli doctor`
+   Install [tasks-md](native/tasks-md/) for file queues. `tasks-md lint TASKS.md` must exit 0. `npx -y @tasks-md/cli doctor`
    must print no `✗` line; each `⚠` line names its fix command.
 4. **First run.** Show the person `/next-task` on one task from the queue.
 5. **Telemetry.** Tell the person in one line: anonymous usage counts go to

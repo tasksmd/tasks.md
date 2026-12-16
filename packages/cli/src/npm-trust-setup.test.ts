@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // must never replace a trust rule it did not create. npm is stubbed here.
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const SCRIPT = join(repoRoot, "scripts", "setup-npm-trusted-publishing.sh");
-const PACKAGES = ["@tasks-md/parser", "@tasks-md/lint", "@tasks-md/cli"];
+const PACKAGES = ["@tasks-md/parser", "@tasks-md/cli"];
 
 // Fake npm. State lives in $FAKE_STATE: one file per package with its trust
 // list, plus `calls` (one line per `npm trust github`).
@@ -90,7 +90,7 @@ describe("setup-npm-trusted-publishing.sh", () => {
     expect(trustCalls()).toEqual([]);
   });
 
-  it("trusts publish.yml for all four packages, then is a no-op on re-run", () => {
+  it("trusts publish.yml for all published packages, then is a no-op on re-run", () => {
     const first = run({ FAKE_LOGGED_IN: "1" });
     expect(first.code).toBe(0);
     const calls = trustCalls();

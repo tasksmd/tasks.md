@@ -3,7 +3,7 @@
 #
 # Usage: bash scripts/e2e.sh [test-file...]
 #
-# Packs every workspace package with `npm pack`, installs all tarballs together
+# Packs the parser and CLI with `npm pack`, installs all tarballs together
 # into an empty temp prefix (third-party dependencies still come from the
 # registry), then runs tests/e2e/*.test.mjs with TASKS_E2E_BIN pointing at the
 # installed `tasks` binary. E2E_SKIP_BUILD=1 skips `npm run build`.
@@ -19,7 +19,7 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/tasksmd-e2e.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/pkgs" "$work/prefix"
 
-for pkg in parser lint cli; do
+for pkg in parser cli; do
   npm pack --silent --workspace "packages/$pkg" --pack-destination "$work/pkgs" >/dev/null
 done
 
@@ -30,7 +30,9 @@ done
 )
 
 export TASKS_E2E_BIN="$work/prefix/node_modules/.bin/tasks"
-export TASKS_E2E_LINT_BIN="$work/prefix/node_modules/.bin/tasks-lint"
+cargo install --locked --path native/tasks-md --root "$work/native"
+export TASKS_MD_BIN="$work/native/bin/tasks-md"
+export PATH="$work/native/bin:$PATH"
 
 if [ $# -gt 0 ]; then
   node --test "$@"

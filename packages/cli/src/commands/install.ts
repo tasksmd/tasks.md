@@ -84,31 +84,16 @@ const HOOK_MARKER = "# tasks-lint pre-commit hook";
 const HOOK_BODY = `#!/bin/bash
 ${HOOK_MARKER}
 # Validates staged TASKS.md files before commit.
-# Skip with: git commit --no-verify
-
-staged_tasks=$(git diff --cached --name-only --diff-filter=ACM | grep -E "(^|/)TASKS\\.md$" || true)
-
-if [ -n "$staged_tasks" ]; then
-  # Try npx tasks-lint first, fall back to local install
-  if command -v tasks-lint >/dev/null 2>&1; then
-    lint_cmd="tasks-lint"
-  else
-    lint_cmd="npx --yes @tasks-md/lint@latest"
-  fi
-
-  errors=0
-  for f in $staged_tasks; do
-    if ! $lint_cmd "$f" 2>/dev/null; then
-      errors=$((errors + 1))
-    fi
-  done
-
-  if [ "$errors" -gt 0 ]; then
-    echo ""
-    echo "Fix TASKS.md issues or skip with: git commit --no-verify"
-    exit 1
-  fi
-fi`;
+bash <<'TASKS_MD_HOOK' || exit 1
+queues=()
+while IFS= read -r -d '' path; do queues+=("./$path"); done < <(
+  git diff --cached --name-only -z --diff-filter=ACMR -- ':(glob)**/TASKS.md'
+)
+if (( \${#queues[@]} )); then
+  tasks-md lint "\${queues[@]}"
+fi
+TASKS_MD_HOOK
+`;
 
 export interface HookResult {
   installed: boolean;
@@ -134,11 +119,11 @@ export function installPreCommitHook(targetDir: string): HookResult {
   if (existsSync(hookFile)) {
     const existing = readFileSync(hookFile, "utf-8");
     if (existing.includes(HOOK_MARKER)) {
-      return { installed: false, message: "⊘ Pre-commit hook already has tasks-lint — skipping" };
+      return { installed: false, message: "⊘ Pre-commit hook already has a lint block — check that it runs tasks-md lint" };
     }
     const appendBody = HOOK_BODY.split("\n").slice(1).join("\n");
     writeFileSync(hookFile, existing + "\n" + appendBody);
-    return { installed: true, message: "✓ Appended tasks-lint to existing pre-commit hook" };
+    return { installed: true, message: "✓ Appended tasks-md lint to existing pre-commit hook" };
   }
 
   writeFileSync(hookFile, HOOK_BODY);

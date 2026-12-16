@@ -306,13 +306,7 @@ describe("CLI", () => {
     }
   });
 
-  // The `tasks lint` subcommand was a duplicate surface for the
-  // @tasks-md/lint backend. We collapsed to a single canonical surface
-  // (the `tasks-lint` standalone binary in @tasks-md/lint) and removed
-  // `tasks lint` entirely. This regression guard fails CI if someone
-  // re-adds it: `tasks --help` must NOT advertise a `lint` subcommand,
-  // and `tasks lint <file>` must exit non-zero with an "unknown command"
-  // diagnostic rather than running silently against the wrong file shape.
+  // Only the native tasks-md binary provides the lint command.
   it("removes the `tasks lint` surface — collapse to one canonical lint entry point", () => {
     const help = spawnSync("node", [CLI, "--help"], { encoding: "utf-8" });
     expect(help.status).toBe(0);

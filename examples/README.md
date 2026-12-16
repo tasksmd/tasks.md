@@ -1,6 +1,6 @@
 # Examples
 
-Ten valid `TASKS.md` fixtures used as documentation. Each lints clean (`npx -y @tasks-md/lint examples/`) and demonstrates a different slice of the [spec](../spec.md). The `## P0` line in any example is the proof that the file is a working queue, not pseudo-code — copy any one of these into the root of your repo and `tasks pick` will work against it on the first run.
+Ten valid `TASKS.md` fixtures used as documentation. Each lints clean (`tasks-md lint examples/`) and demonstrates a different slice of the [spec](../spec.md). The `## P0` line in any example is the proof that the file is a working queue, not pseudo-code — copy any one of these into the root of your repo and `tasks pick` will work against it on the first run.
 
 Each file opens with a `<!-- Demonstrates: ... -->` comment that names the format feature it showcases. Use this index to pick the closest match for your project before adapting.
 
@@ -22,11 +22,11 @@ Each file opens with a `<!-- Demonstrates: ... -->` comment that names the forma
 ## Validate locally
 
 ```bash
-npx -y @tasks-md/lint examples/             # lint every file in this directory
-npx -y @tasks-md/lint examples/web-app.md   # lint a single example
+tasks-md lint examples/             # lint every file in this directory
+tasks-md lint examples/web-app.md   # lint a single example
 ```
 
-CI runs `node packages/lint/dist/cli.js examples/*.md` on every push to `main` and every pull request — see [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). If any example regresses, the `lint` job fails.
+CI runs `tasks-md lint examples/` on every push to `main` and every pull request — see [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). If any example regresses, the `lint` job fails.
 
 ## See also
 

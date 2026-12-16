@@ -14,7 +14,7 @@ set -euo pipefail
 
 REPO="tasksmd/tasks.md"
 WORKFLOW="publish.yml"
-PACKAGES=(@tasks-md/parser @tasks-md/lint @tasks-md/cli)
+PACKAGES=(@tasks-md/parser @tasks-md/cli)
 REGISTRY="https://registry.npmjs.org"
 MIN_NPM="11.15.0"
 # Pause between trust writes; npm recommends it to avoid rate limiting.

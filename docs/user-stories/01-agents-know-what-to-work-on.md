@@ -100,7 +100,7 @@ When a task is done, the agent **removes the entire block** — task line, metad
 
 ## Keeping the Queue Valid
 
-`@tasks-md/lint` validates TASKS.md files against the spec — run it locally, in CI, or on file save.
+`tasks-md lint` validates TASKS.md files against the spec — run it locally, in CI, or on file save.
 
 ### What it catches
 
@@ -120,14 +120,12 @@ When a task is done, the agent **removes the entire block** — task line, metad
 ### Run locally
 
 ```bash
-npx @tasks-md/lint TASKS.md                    # single file
-npx @tasks-md/lint TASKS.md packages/          # monorepo
-npx @tasks-md/lint --fix TASKS.md              # auto-fix deterministic issues
+tasks-md lint TASKS.md                    # single file
+tasks-md lint TASKS.md packages/          # monorepo
+tasks-md lint --fix TASKS.md              # auto-fix deterministic issues
 ```
 
-`@tasks-md/lint` is the canonical lint surface — `@tasks-md/cli` deliberately does not ship a duplicate `tasks lint` subcommand. If you only have `@tasks-md/cli` installed, lint via the `npx -y @tasks-md/lint …` shape above; or install `@tasks-md/lint` to put a `tasks-lint` binary on `PATH`.
-
-Auto-fix handles: removing completed tasks, empty priority sections, normalizing ID casing, and removing orphaned metadata.
+Install [tasks-md](../../native/tasks-md/) on PATH. Auto-fix removes completed tasks, adds missing field dashes and collapses extra blank lines.
 
 ### Watch mode
 
@@ -152,15 +150,14 @@ jobs:
 Or inline:
 
 ```yaml
-- name: Lint TASKS.md
-  run: npx @tasks-md/lint TASKS.md
+- uses: tasksmd/tasks.md/.github/actions/lint@main
 ```
 
 ### Pre-commit hook
 
 ```bash
 #!/bin/bash
-npx @tasks-md/lint TASKS.md || exit 1
+tasks-md lint TASKS.md || exit 1
 ```
 
 ## Files Involved
@@ -184,7 +181,7 @@ touch AGENTS.md                              # so init merges instead of skippin
 npx -y @tasks-md/cli init
 cat TASKS.md                                 # shows # Tasks + ## P1 + ## P2
 cat AGENTS.md                                # shows the new ## Task Management section
-npx -y @tasks-md/lint TASKS.md               # exits 0 — file is spec-valid
+tasks-md lint TASKS.md               # exits 0 — file is spec-valid
 cd .. && rm -rf tmp-tasks-demo
 ```
 
