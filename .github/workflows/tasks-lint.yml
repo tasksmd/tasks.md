@@ -31,7 +31,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: tasksmd/tasks.md/.github/actions/lint@8dd3d4c14e869588031fe30970ce6c6cbc4a70a0 # native lint (#83)
+      - uses: tasksmd/tasks.md/.github/actions/lint@a881f75bee8f407f379e68e5b7146e75855465a0 # native lint with archive fix (#84)
         with:
           paths: ${{ inputs.paths }}
           fix: ${{ inputs.fix }}
