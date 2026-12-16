@@ -50,6 +50,7 @@ export function tasks(args, opts) {
 
 /** Run the `tasks-lint` CLI in `cwd`. */
 export function tasksLint(args, opts) {
+  if (process.env.TASKS_MD_BIN) return runBin(process.env.TASKS_MD_BIN, ["lint", ...args], opts);
   return runBin(process.env.TASKS_E2E_LINT_BIN || localLint, args, opts);
 }
 

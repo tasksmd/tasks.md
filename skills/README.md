@@ -7,7 +7,7 @@ Each skill is one plain folder: `skills/<name>/SKILL.md` with `name` and `descri
 | [`next-task`](next-task/SKILL.md) | The full task loop: find → pick (or target an exact task ID) → claim → work → complete → loop. It honors active `/ship-it` mode and the standard `standing-audit-gap-loop` task. |
 | [`task-ops`](task-ops/SKILL.md) | One task operation (list, pick, claim, release, complete, add, enrich, pick across workspaces) on the declared backend. On the github-issues backend it runs `gh issue` directly. |
 | [`review-tasks`](review-tasks/SKILL.md) | Review every open task for truth, usefulness and priority against the code and history, then clean the queue. Pass `--dry-run` for a report only. |
-| [`lint-tasks`](lint-tasks/SKILL.md) | Validate every TASKS.md file in the repo against the spec, monorepo packages included. On GitHub issues it checks each open task body with `tasks-md check-issue`. |
+| [`lint-tasks`](lint-tasks/SKILL.md) | Run `tasks-md lint` on every TASKS.md file together, monorepo packages included. On GitHub issues it checks each open task body with `tasks-md check-issue`. |
 | [`migrate`](migrate/SKILL.md) | Move a repo's queue from the file backend to the collision-free git-native backend without losing a task. |
 | [`setup`](setup/SKILL.md) | Set up tasks.md in a repo: TASKS.md, the AGENTS.md section, and the skills for your agent. |
 

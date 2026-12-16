@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { spawnSync } from "node:child_process";
+import { runLint } from "./cli.test-utils.js";
 import { writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -10,14 +10,12 @@ import {
   qualityWarningsIn,
 } from "./rule9.js";
 
-const CLI = join(import.meta.dirname, "..", "dist", "cli.js");
-
 function lintWithFlags(content: string, flags: string[]) {
   const dir = mkdtempSync(join(tmpdir(), "tasks-lint-rule9-"));
   const file = join(dir, "TASKS.md");
   writeFileSync(file, content);
   try {
-    const result = spawnSync("node", [CLI, ...flags, file], { encoding: "utf-8" });
+    const result = runLint(...flags, file);
     return {
       exitCode: result.status ?? 1,
       stdout: result.stdout,
@@ -36,11 +34,7 @@ function lintWithAllowlist(content: string, allowlistLines: string[]) {
   writeFileSync(file, content);
   writeFileSync(allow, allowlistLines.join("\n"));
   try {
-    const result = spawnSync(
-      "node",
-      [CLI, "--require-prereg", `--prereg-allowlist=${allow}`, file],
-      { encoding: "utf-8" },
-    );
+    const result = runLint("--require-prereg", `--prereg-allowlist=${allow}`, file);
     return {
       exitCode: result.status ?? 1,
       stdout: result.stdout,
@@ -187,6 +181,12 @@ describe("parseAllowlistFile", () => {
 });
 
 describe("CLI integration", () => {
+  it("reports all three quality warnings without blocking", () => {
+    const block = COMPLETE_BLOCK.replace(/`[^`]+`/, "run tests").replace("> 5% after fix", "< 1%");
+    const result = lintWithFlags(withWrapper(block), ["--require-prereg"]);
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr).toMatch(/WARN: .*Measurement has no .*Pivot repeats .*Anchor names no/);
+  });
   it("does NOT enforce rule-#9 fields by default", () => {
     const result = lintWithFlags(withWrapper(MISSING_PIVOT_BLOCK), []);
     expect(result.exitCode).toBe(0);

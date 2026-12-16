@@ -2,7 +2,7 @@
 
 `tasks-md` is a small native binary. It checks that a task issue body fills
 the five pre-registration fields: Hypothesis, Measurement, Success, Pivot and
-Anchor. It has no dependencies and needs no Node.js.
+Anchor. It also checks file queues. Neither command needs Node.js at runtime.
 
 ## Install
 
@@ -30,13 +30,26 @@ A field fails when it is absent (`missing: Pivot`) or when its value is empty,
 only whitespace, or `_No response_` (`blank: Anchor`). Field names match
 without regard to case.
 
+## File queues
+
+```bash
+tasks-md lint TASKS.md packages/
+tasks-md lint --fix TASKS.md
+tasks-md lint --require-prereg --prereg-allowlist=legacy.txt TASKS.md
+```
+
+Pass files together to check IDs and blockers across queues. A directory includes
+direct Markdown files and nested `TASKS.md` files. See the [rule list](../../packages/lint/).
+`--fix` removes completed tasks, adds missing field dashes and collapses blank lines.
+`--require-prereg` checks ID blocks. List exempt IDs one per line.
+
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
-| 0 | All five fields are filled. |
-| 1 | One or more fields are missing or blank. Each problem is one line on stderr. |
-| 2 | Usage error, or the file cannot be read. |
+| 0 | Validation passed. |
+| 1 | Validation failed or lint could not read a discovered file. Each problem is one line on stderr. |
+| 2 | Usage error, missing path, empty discovery or unreadable issue body. |
 
 ## Develop
 
