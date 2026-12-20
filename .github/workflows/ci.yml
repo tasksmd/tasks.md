@@ -122,5 +122,6 @@ jobs:
   workflow-dogfood:
     uses: ./.github/workflows/tasks-lint.yml
     with:
-      paths: "examples/web-app.md"
+      paths: "tests/fixtures/lint-prereg.md"
+      require-prereg: true
       fix: true

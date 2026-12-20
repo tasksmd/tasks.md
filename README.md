@@ -490,7 +490,8 @@ Add one line to your CI workflow to validate TASKS.md on every push:
 - uses: tasksmd/tasks.md/.github/actions/lint@main
 ```
 
-See [.github/actions/lint/](.github/actions/lint/) for options.
+The action and reusable workflow take literal files or directories in `paths`.
+Use `require-prereg: true` to check pre-registration fields. See the [action inputs](.github/actions/lint/) for examples.
 
 ## FAQ
 
