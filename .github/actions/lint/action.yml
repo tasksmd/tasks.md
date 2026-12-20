@@ -6,11 +6,15 @@ branding:
 
 inputs:
   paths:
-    description: "Space-separated paths to TASKS.md files or directories to lint"
+    description: "Space-separated literal files or directories. Flags and globs are unsupported."
     required: false
     default: "TASKS.md"
   fix:
     description: "Apply deterministic fixes"
+    required: false
+    default: "false"
+  require-prereg:
+    description: "Require pre-registration fields on tasks with IDs"
     required: false
     default: "false"
 
@@ -22,12 +26,14 @@ runs:
       env:
         QUEUES: ${{ inputs.paths }}
         FIX: ${{ inputs.fix }}
+        REQUIRE_PREREG: ${{ inputs.require-prereg }}
       run: |
         read -ra paths <<< "$QUEUES"
         for path in "${paths[@]}"; do
           if [[ "$path" == --* ]]; then echo "Expected a file or directory"; exit 2; fi
         done
         if [[ "$FIX" == true ]]; then paths=(--fix "${paths[@]}"); fi
+        if [[ "$REQUIRE_PREREG" == true ]]; then paths=(--require-prereg "${paths[@]}"); fi
         crate="$GITHUB_ACTION_PATH/../../../native/tasks-md"
         (cd "$crate" && cargo build --locked --target-dir target)
         "$crate/target/debug/tasks-md" lint "${paths[@]}"

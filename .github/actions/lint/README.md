@@ -12,11 +12,17 @@ Use a runner with stable Rust and Cargo. The action builds the locked crate from
 
 ### With options
 
+The action and [reusable workflow](../../workflows/tasks-lint.yml) accept the same lint inputs.
+Pass literal paths separated by spaces. Replace `examples/*.md` with `examples/`
+to include direct Markdown files and nested `TASKS.md` queues. Move flags such as
+`--require-prereg` out of `paths` and set the corresponding boolean input.
+
 ```yaml
 - uses: tasksmd/tasks.md/.github/actions/lint@main
   with:
-    paths: "TASKS.md examples/"
+    paths: "TASKS.md packages/"
     fix: true
+    require-prereg: true
 ```
 
 ### Full workflow example
@@ -37,5 +43,6 @@ jobs:
 
 | Input | Description | Default |
 |-------|-------------|---------|
-| `paths` | Space-separated paths to lint | `TASKS.md` |
+| `paths` | Literal files or directories separated by spaces | `TASKS.md` |
 | `fix` | Apply deterministic fixes in the checkout | `false` |
+| `require-prereg` | Check the five pre-registration fields on tasks with IDs | `false` |
