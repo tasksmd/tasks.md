@@ -32,9 +32,8 @@ never picked after seeing the result (see the pre-registration rule in
 
 ## Notes
 
-- `lint` and `parser` downloads move together because the linter depends on
-  the parser, and most of them likely come from CI installs. They show whether
-  existing users stay, not whether new users arrive.
+- The lint download series tracks old npm installations. Native runs do not
+  contact npm or increment that counter.
 - The adoption query counts files, not repos, and GitHub code search only
   indexes public repos. It is a lower bound and a trend, not a census.
 - `lint_false_positives` and `sync_bug_reports` count only the issues people

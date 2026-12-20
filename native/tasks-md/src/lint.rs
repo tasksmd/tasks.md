@@ -17,7 +17,7 @@ mod prereg;
 mod syntax;
 mod tasks;
 
-const USAGE: &str = "Usage: tasks-lint [--fix] [--require-prereg] [--prereg-allowlist=<file>] <file|directory> [file|directory...]
+const USAGE: &str = "Usage: tasks-md lint [--fix] [--require-prereg] [--prereg-allowlist=<file>] <file|directory> [file|directory...]
 
 Validates TASKS.md files against the spec.
 Options:

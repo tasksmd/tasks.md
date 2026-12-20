@@ -42,9 +42,37 @@ tasks-md lint --require-prereg --prereg-allowlist=legacy.txt TASKS.md
 ```
 
 Pass files together to check IDs and blockers across queues. A directory includes
-direct Markdown files and nested `TASKS.md` files. See the [rule list](../../packages/lint/).
+direct Markdown files and nested `TASKS.md` files.
 `--fix` removes completed tasks, adds missing field dashes and collapses blank lines.
-`--require-prereg` checks ID blocks. List exempt IDs one per line.
+`--require-prereg` checks ID blocks. List exempt IDs one per line. Blank lines and `#` comments are ignored.
+Allowlisted blocks with missing fields count as grandfathered. Quality warnings do not block lint.
+
+### File rules
+
+| Rule | What it catches |
+|------|-----------------|
+| Header | First line must be `# Tasks` |
+| Priority order | `## P0` through `## P3`, in ascending order |
+| Valid priorities | Only P0–P3 (P4+ is an error) |
+| Checkbox format | Tasks must use `- [ ]` syntax |
+| No completed tasks | `- [x]` on top-level tasks should be removed, not checked off |
+| Task placement | Tasks must appear after a priority heading |
+| ID format | `**ID**:` values must be kebab-case |
+| Unique IDs | No duplicate IDs within a file or across files |
+| Valid blockers | `**Blocked by**:` IDs must exist somewhere |
+| Empty `**Blocked**` | `**Blocked**:` must have a non-empty reason |
+| Stale `**Blocked**` | `**Blocked**:` must not say `DELIVERED`; complete and remove the task instead |
+| Empty `**Research**` | `**Research**:` must have a non-empty value |
+| ISO `**Last-enriched**` | Must be `YYYY-MM-DD` |
+| No orphaned metadata | `**ID**:`, `**Tags**:`, etc. must nest under a task |
+| Dashed metadata | A field is a list item (`  - **Field**: value`); parsers ignore a bare `**Field**:` line |
+| One value per field | A task repeats no top-level field; a repeat usually means a lost `- [ ]` line merged two tasks |
+| Policy in comment | `policy:` directives must live inside `<!-- ... -->` |
+| Policy not empty | `<!-- policy: -->` with no directive text is an error |
+| Unclosed comments | HTML comments must have a closing `-->` |
+| One task source | At the repo root: `Agentfile.yaml` `task_backend:`, `.agents/tasks.config.yaml`, and `.tasksmd.json` must agree; under `github-issues` or `jira`, `TASKS.md` must hold no tasks |
+| Rule-#9 fields *(opt-in)* | With `--require-prereg`: each ID block must have **Hypothesis**, **Success**/**Acceptance**, **Pivot**, **Measurement**, **Anchor** |
+| Rule-#9 quality *(warning)* | With `--require-prereg`: warns when **Measurement** has no command in backticks, **Pivot** repeats **Success**, or **Anchor** names no year, URL, or DOI |
 
 ## Exit codes
 
@@ -55,6 +83,11 @@ direct Markdown files and nested `TASKS.md` files. See the [rule list](../../pac
 | 2 | Usage error, missing path, empty discovery or unreadable issue body. |
 
 ## Develop
+
+From the repo root, run `npm test -w packages/cli -- test/lint` to compare the
+native command with the [npm fixture results](../../packages/cli/test/lint/npm-results.json)
+captured at 9370d2e. These pin exit codes, both output streams and fixed files.
+The comparison allows only the temporary directory and the command name in the usage line to change.
 
 ```bash
 cd native/tasks-md

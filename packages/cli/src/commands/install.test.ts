@@ -136,6 +136,19 @@ describe("installPreCommitHook", () => {
     rmSync(targetDir, { recursive: true });
   });
 
+  it("prints an install command only when a queue needs linting and tasks-md is missing", () => {
+    const options = { cwd: tempDir, env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } };
+    execSync("git init -q", options);
+    installPreCommitHook(tempDir);
+    const run = () => execSync(".git/hooks/pre-commit", {
+      ...options, env: { ...options.env, PATH: "/usr/bin:/bin" }, stdio: "pipe",
+    });
+    run();
+    writeFileSync(join(tempDir, "TASKS.md"), "# Tasks\n");
+    execSync("git add TASKS.md", options);
+    expect(run).toThrow(/cargo install .*tasks-md/);
+  });
+
   it("lints staged queues together and preserves spaces in paths", () => {
     const options = { cwd: tempDir, env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } };
     execSync("git init -q", options);

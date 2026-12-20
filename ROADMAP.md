@@ -10,7 +10,7 @@ This file is the root-level milestone summary that the `load-project-context` ru
 |---|---|---|
 | **Spec v1** — canonical TASKS.md format | ✅ Stable | [`spec.md`](spec.md), [`examples/`](examples/) |
 | **Parser** — typed tree from TASKS.md | ✅ Stable | [`@tasks-md/parser`](packages/parser/) |
-| **Lint** — validates TASKS.md against spec | ✅ Stable | [`@tasks-md/lint`](packages/lint/) + `tasks-lint` bin |
+| **Lint** — validates TASKS.md against spec | ✅ Stable | [`tasks-md lint`](native/tasks-md/) |
 | **Task operations skill** — list, pick, claim, release, complete, add, enrich on any backend; runs `gh issue` on GitHub issues. Replaced the `tasks-mcp` server (removed 2026-12-15; the published npm package is frozen) | ✅ Shipped | [`skills/task-ops/`](skills/task-ops/SKILL.md) |
 | **CLI** — `tasks` binary (list / search / claim / complete) | ✅ Stable | [`@tasks-md/cli`](packages/cli/) |
 | **Plain skill folders** — one `skills/<name>/SKILL.md` per workflow that every agent loads as is. Replaced the per-agent command generator on 2026-12-15 | ✅ Shipped | [`skills/`](skills/) |

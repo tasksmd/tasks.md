@@ -64,7 +64,7 @@ function scanFiles() {
       if (entry.endsWith(".md")) files.push(join("docs", "user-stories", entry));
     }
   }
-  for (const pkg of ["cli", "parser", "lint", "conformance"]) {
+  for (const pkg of ["cli", "parser", "conformance"]) {
     files.push(join("packages", pkg, "README.md"));
   }
   return files.filter((rel) => existsSync(join(ROOT, rel)));

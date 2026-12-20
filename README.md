@@ -2,12 +2,11 @@
 
 [![CI](https://github.com/tasksmd/tasks.md/actions/workflows/ci.yml/badge.svg)](https://github.com/tasksmd/tasks.md/actions/workflows/ci.yml)
 [![npm @tasks-md/parser](https://img.shields.io/npm/v/@tasks-md/parser?label=parser)](https://www.npmjs.com/package/@tasks-md/parser)
-[![npm @tasks-md/lint](https://img.shields.io/npm/v/@tasks-md/lint?label=lint)](https://www.npmjs.com/package/@tasks-md/lint)
 [![npm @tasks-md/cli](https://img.shields.io/npm/v/@tasks-md/cli?label=cli)](https://www.npmjs.com/package/@tasks-md/cli)
 
 A lightweight spec for AI agent task queues — the companion to [AGENTS.md](https://agents.md/).
 
-**[Website](https://tasksmd.github.io/tasks.md/)** · **[Spec](spec.md)** · **[Examples](examples/)** · **[Skills](skills/)** · **[Linter](packages/lint/)**
+**[Website](https://tasksmd.github.io/tasks.md/)** · **[Spec](spec.md)** · **[Examples](examples/)** · **[Skills](skills/)** · **[Linter](native/tasks-md/)**
 
 AGENTS.md tells agents *how* to work. TASKS.md tells them *what* to work on.
 
@@ -473,7 +472,7 @@ gh issue view 12 --json body --jq .body | tasks-md check-issue - # exit 1: print
 
 ### Linter
 
-For file checks, `tasks watch` and generated hooks, install [the native binary](native/tasks-md/) and run `tasks-md lint TASKS.md`. The `lint-tasks` skill passes all queues together to catch duplicate IDs across files.
+For file checks, `tasks watch` and generated hooks, install [the native binary](native/tasks-md/) and run `tasks-md lint TASKS.md`. New hooks print the install command if the binary is missing. If a file is read-only, `tasks watch --fix` reports the error and keeps watching. The `lint-tasks` skill passes all queues together to catch duplicate IDs across files.
 
 The native linter checks structure, priority ordering, ID format, duplicate IDs and dangling blocker references. Directory targets include direct `.md` files and nested `TASKS.md` files for monorepos.
 
@@ -597,12 +596,11 @@ They're companions. AGENTS.md tells agents how your project works (build command
 
 ## Releasing
 
-All npm packages in [`packages/`](packages/) share a single version and are published together:
+The parser and CLI in [`packages/`](packages/) share a single version and are published together:
 
 | Package | npm |
 |---------|-----|
 | [`@tasks-md/parser`](packages/parser/) | [![npm](https://img.shields.io/npm/v/@tasks-md/parser)](https://www.npmjs.com/package/@tasks-md/parser) |
-| [`@tasks-md/lint`](packages/lint/) | [![npm](https://img.shields.io/npm/v/@tasks-md/lint)](https://www.npmjs.com/package/@tasks-md/lint) |
 | [`@tasks-md/cli`](packages/cli/) | [![npm](https://img.shields.io/npm/v/@tasks-md/cli)](https://www.npmjs.com/package/@tasks-md/cli) |
 
 ### How to release

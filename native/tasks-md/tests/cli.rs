@@ -158,5 +158,7 @@ fn lint_resolves_ids_after_fixes_and_reports_both_files() {
         run(&["lint", a.to_str().unwrap()], None).status.code(),
         Some(0)
     );
-    assert_eq!(run(&["lint"], None).status.code(), Some(2));
+    let usage = run(&["lint"], None);
+    assert_eq!(usage.status.code(), Some(2));
+    assert!(usage.stdout.starts_with(b"Usage: tasks-md lint "));
 }

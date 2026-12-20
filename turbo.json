@@ -66,7 +66,6 @@
     },
     "//#lint": {
       "dependsOn": [
-        "@tasks-md/lint#build",
         "@tasks-md/cli#build"
       ],
       "inputs": [
@@ -81,7 +80,6 @@
     "//#e2e": {
       "dependsOn": [
         "@tasks-md/parser#build",
-        "@tasks-md/lint#build",
         "@tasks-md/cli#build"
       ],
       "inputs": [

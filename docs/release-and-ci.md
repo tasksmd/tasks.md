@@ -58,15 +58,15 @@ edges that cost real debugging time — captured here so they don't recur:
 CI runs on GitHub's standard runners. They are free for a public repository.
 Never add a paid runner.
 
-- **The gate.** `ci.yml` runs four jobs on every pull request and on every
-  push to `main`: `lint`, `test`, `e2e`, `action-dogfood`.
+- **The gate.** `ci.yml` runs `lint`, `test`, `e2e`, `action-dogfood` and
+  `workflow-dogfood` on every pull request and every push to `main`.
   They are the hosted copy of `npm run build`, `npm test`, `npm run lint`,
   and `npm run e2e`. `native-tasks-md.yml` runs `cargo fmt`, `clippy`, and
   `cargo test` for `native/tasks-md` when that folder changes. The lint job
-  compares the native and npm CLIs on the same fixtures. It runs the US01 and
-  US05 error cases and checks `examples/` with the native binary.
-  The composite action builds the locked crate from its own checkout.
-  Packed e2e tests install the native binary in a temporary prefix.
+  runs the native binary on `examples/`. The test job compares native CLI
+  results with saved npm outputs. The reusable workflow pins the composite
+  action by SHA. That action builds the locked crate from its own checkout.
+  Packed e2e tests install the native binary in a temporary prefix for US01 and US05.
   The npm publish and trust scripts cover only the parser and CLI.
 - **Pin every action by commit SHA**, with the version in a comment:
   `uses: actions/checkout@<40-hex-sha> # v7.0.1`. A tag can move; a SHA cannot.
@@ -155,3 +155,11 @@ Publishing (OIDC) with provenance. Every `npm view` must print `<version>`.
 After a release, bump `CLI_VERSION` in `.github/workflows/tasks-claim-check.yml`
 when `check-push` changed.
 
+
+## Native lint action archives
+
+The Actions runner follows links when staging remote actions. The optional
+`scripts/check-zero-ship-streak.mjs` symlink points outside the shipped files.
+Keep its `export-ignore` entry in `.gitattributes` so the runner can unpack the
+archive. The local action check alone cannot catch this. The reusable workflow
+check downloads the pinned action as a consumer would.
