@@ -79,6 +79,12 @@ export function installCommands(
   return { installed, messages };
 }
 
+// Both hooks use this shell guard only when a queue is staged.
+export const REQUIRE_TASKS_MD =
+  "if ! command -v tasks-md >/dev/null 2>&1; then " +
+  "echo 'tasks-md is missing from PATH. Run cargo install --locked --git https://github.com/tasksmd/tasks.md tasks-md' >&2; " +
+  "exit 1; fi";
+
 const HOOK_MARKER = "# tasks-lint pre-commit hook";
 
 const HOOK_BODY = `#!/bin/bash
@@ -90,6 +96,7 @@ while IFS= read -r -d '' path; do queues+=("./$path"); done < <(
   git diff --cached --name-only -z --diff-filter=ACMR -- ':(glob)**/TASKS.md'
 )
 if (( \${#queues[@]} )); then
+  ${REQUIRE_TASKS_MD}
   tasks-md lint "\${queues[@]}"
 fi
 TASKS_MD_HOOK

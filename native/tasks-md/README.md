@@ -87,7 +87,7 @@ Allowlisted blocks with missing fields count as grandfathered. Quality warnings 
 From the repo root, run `npm test -w packages/cli -- test/lint` to compare the
 native command with the [npm fixture results](../../packages/cli/test/lint/npm-results.json)
 captured at 9370d2e. These pin exit codes, both output streams and fixed files.
-Only the temporary directory name changes. Review any difference against the spec.
+The comparison allows only the temporary directory and the command name in the usage line to change.
 
 ```bash
 cd native/tasks-md

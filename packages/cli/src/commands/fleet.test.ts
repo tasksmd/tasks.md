@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -25,6 +25,17 @@ describe("runFleetInit", () => {
     expect(result.wrote.length).toBeGreaterThan(0);
     // Ruleset guidance is delegated to existing tools, not a bespoke manager.
     expect(result.lines.join("\n")).toMatch(/gh api|Terraform|Probot/);
+  });
+
+  it("prints the install command when the fleet hook cannot find tasks-md", () => {
+    runFleetInit(dir);
+    const yaml = readFileSync(join(dir, "lefthook.yml"), "utf8");
+    const command = yaml.match(/run: (.*\{staged_files\}.*)/)![1];
+    const result = spawnSync("/bin/sh", ["-c", command.replace("{staged_files}", "TASKS.md")], {
+      cwd: dir, env: { PATH: dir }, encoding: "utf8",
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("cargo install --locked --git https://github.com/tasksmd/tasks.md tasks-md");
   });
 
   it("is idempotent — a second run clobbers nothing", () => {

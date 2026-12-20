@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
-  mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync, realpathSync,
+  chmodSync, mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync, realpathSync,
 } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -91,6 +91,17 @@ describe("discoverWatchFiles", () => {
 });
 
 describe("lintTaskFile", () => {
+  it.skipIf(process.getuid?.() === 0)("recovers after a read-only queue becomes writable", () => {
+    const file = join(tempDir, "TASKS.md");
+    const before = "# Tasks\n## P1\n- [x] Done\n- [ ] Open\n";
+    writeFileSync(file, before, { mode: 0o444 });
+    expect(lintTaskFile(file, true)).toEqual({ success: false, fixed: 0, errors: 1 });
+    expect(readFileSync(file, "utf8")).toBe(before);
+    chmodSync(file, 0o644);
+    expect(lintTaskFile(file, true)).toEqual({ success: true, fixed: 1, errors: 0 });
+    expect(readFileSync(file, "utf8")).not.toContain("Done");
+  });
+
   it("reports exact counts after partial fixes", () => {
     const file = join(tempDir, "TASKS.md");
     writeFileSync(file, "# Tasks\n## P1\n- [x] Done\n- [ ] Open\n  **ID**: BAD\n- Invalid\n");

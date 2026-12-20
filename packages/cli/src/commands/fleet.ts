@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { getBackend, resolveBackendConfig } from "../backend/index.js";
 import { compactGitNativeLog, gitNativeFleetStats, shouldCompact } from "../backend/git-native.js";
-import { installCommands } from "./install.js";
+import { installCommands, REQUIRE_TASKS_MD } from "./install.js";
 
 // Phase-4 contention tripwire (docs/plans/deterministic-fleet-claiming.md § Step 6).
 // Below this, linear-CAS is sufficient and NO CRDT/HRW work is justified.
@@ -23,7 +23,7 @@ pre-commit:
   commands:
     lint-tasks:
       glob: "TASKS.md"
-      run: tasks-md lint {staged_files}
+      run: ${REQUIRE_TASKS_MD}; tasks-md lint {staged_files}
 pre-push:
   commands:
     # Phase-1 ergonomic claim check. The unbypassable gate is the Phase-3

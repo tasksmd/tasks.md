@@ -472,7 +472,7 @@ gh issue view 12 --json body --jq .body | tasks-md check-issue - # exit 1: print
 
 ### Linter
 
-For file checks, `tasks watch` and generated hooks, install [the native binary](native/tasks-md/) and run `tasks-md lint TASKS.md`. The `lint-tasks` skill passes all queues together to catch duplicate IDs across files.
+For file checks, `tasks watch` and generated hooks, install [the native binary](native/tasks-md/) and run `tasks-md lint TASKS.md`. New hooks print the install command if the binary is missing. If a file is read-only, `tasks watch --fix` reports the error and keeps watching. The `lint-tasks` skill passes all queues together to catch duplicate IDs across files.
 
 The native linter checks structure, priority ordering, ID format, duplicate IDs and dangling blocker references. Directory targets include direct `.md` files and nested `TASKS.md` files for monorepos.
 

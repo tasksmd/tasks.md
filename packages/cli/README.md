@@ -86,7 +86,9 @@ const best = pickBestTask(taskFiles);
 const tasks = listTasks(taskFiles, { unclaimedOnly: true, unblockedOnly: true });
 ```
 
-Install [tasks-md](../../native/tasks-md/) on PATH for `tasks watch`, `tasks install --hooks` and fleet hooks. Watch runs `tasks-md lint` on each changed file. Run `tasks-md lint TASKS.md packages/` for cross-file validation. Existing hooks keep their contents. Replace the old lint command with `tasks-md lint` when updating them.
+Install [tasks-md](../../native/tasks-md/) on PATH for `tasks watch`, `tasks install --hooks` and fleet hooks. New hooks print the Cargo install command if the binary is missing. Existing hooks keep their contents. Replace the old lint command with `tasks-md lint` when updating them.
+
+Watch runs `tasks-md lint` on each changed file. If `--fix` cannot write a file, watch reports the error and retries on the next save. Run `tasks-md lint TASKS.md packages/` for cross-file validation.
 
 ## See also
 
