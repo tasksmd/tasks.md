@@ -130,10 +130,24 @@ describe("installPreCommitHook", () => {
     const hookPath = join(targetDir, ".git", "hooks", "pre-commit");
     expect(existsSync(hookPath)).toBe(true);
     const content = readFileSync(hookPath, "utf-8");
-    expect(content).toContain("tasks-lint");
+    expect(content).toContain("tasks-md lint");
     expect(content).toContain("# tasks-lint pre-commit hook");
 
     rmSync(targetDir, { recursive: true });
+  });
+
+  it("lints staged queues together and preserves spaces in paths", () => {
+    const options = { cwd: tempDir, env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } };
+    execSync("git init -q", options);
+    installPreCommitHook(tempDir);
+    mkdirSync(join(tempDir, "other team"));
+    const queue = "# Tasks\n## P1\n- [ ] Test\n  - **ID**: shared\n";
+    writeFileSync(join(tempDir, "TASKS.md"), queue);
+    writeFileSync(join(tempDir, "other team", "TASKS.md"), queue);
+    execSync("git add TASKS.md 'other team/TASKS.md'", options);
+    expect(() => execSync(".git/hooks/pre-commit", { ...options, stdio: "pipe" })).toThrow(/duplicate ID 'shared'/);
+    writeFileSync(join(tempDir, "other team", "TASKS.md"), queue.replace("**ID**", "**Blocked by**"));
+    execSync("git add 'other team/TASKS.md' && .git/hooks/pre-commit", options);
   });
 
   it("skips when hook already has tasks-lint marker", () => {
@@ -162,7 +176,7 @@ describe("installPreCommitHook", () => {
 
     const content = readFileSync(hookPath, "utf-8");
     expect(content).toContain("echo other-hook");
-    expect(content).toContain("tasks-lint");
+    expect(content).toContain("tasks-md lint");
 
     rmSync(targetDir, { recursive: true });
   });

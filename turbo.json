@@ -6,6 +6,8 @@
   "globalDependencies": [
     "package-lock.json",
     "turbo.json",
+    "native/tasks-md/Cargo.*",
+    "native/tasks-md/src/**",
     "vitest.config.mjs"
   ],
   "tasks": {

@@ -9,19 +9,25 @@ inputs:
     description: "Space-separated paths to TASKS.md files or directories to lint"
     required: false
     default: "TASKS.md"
-  version:
-    description: "Version of @tasks-md/lint to use"
+  fix:
+    description: "Apply deterministic fixes"
     required: false
-    default: "latest"
+    default: "false"
 
 runs:
   using: "composite"
   steps:
-    - name: Setup Node.js
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-      with:
-        node-version: "22"
-
-    - name: Run tasks-lint
+    - name: Run native tasks-md lint
       shell: bash
-      run: npx @tasks-md/lint@${{ inputs.version }} ${{ inputs.paths }}
+      env:
+        QUEUES: ${{ inputs.paths }}
+        FIX: ${{ inputs.fix }}
+      run: |
+        read -ra paths <<< "$QUEUES"
+        for path in "${paths[@]}"; do
+          if [[ "$path" == --* ]]; then echo "Expected a file or directory"; exit 2; fi
+        done
+        if [[ "$FIX" == true ]]; then paths=(--fix "${paths[@]}"); fi
+        crate="$GITHUB_ACTION_PATH/../../../native/tasks-md"
+        (cd "$crate" && cargo build --locked --target-dir target)
+        "$crate/target/debug/tasks-md" lint "${paths[@]}"

@@ -2,9 +2,9 @@
 //
 // Each test drives the `tasks` CLI as a user would, in a scratch git repo
 // under the OS temp dir, and never touches this checkout. `scripts/e2e.sh`
-// packs every workspace package, installs the tarballs into an empty prefix,
-// and points TASKS_E2E_BIN / TASKS_E2E_LINT_BIN at the installed binaries.
-// Without them, the tests fall back to the local build (`npm run build`).
+// installs the packed CLI and the native linter into temporary prefixes
+// and points TASKS_E2E_BIN / TASKS_MD_BIN at the installed binaries.
+// Without them, the tests fall back to the local npm and Cargo debug builds.
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 export const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 const localCli = join(repoRoot, "packages", "cli", "dist", "cli.js");
-const localLint = join(repoRoot, "packages", "lint", "dist", "cli.js");
+const localLint = join(repoRoot, "native/tasks-md/target/debug/tasks-md");
 
 /** True when the run uses binaries installed from packed tarballs. */
 export const packed = Boolean(process.env.TASKS_E2E_BIN);
@@ -48,10 +48,9 @@ export function tasks(args, opts) {
   return runBin(process.env.TASKS_E2E_BIN || localCli, args, opts);
 }
 
-/** Run the `tasks-lint` CLI in `cwd`. */
+/** Run the native `tasks-md lint` CLI in `cwd`. */
 export function tasksLint(args, opts) {
-  if (process.env.TASKS_MD_BIN) return runBin(process.env.TASKS_MD_BIN, ["lint", ...args], opts);
-  return runBin(process.env.TASKS_E2E_LINT_BIN || localLint, args, opts);
+  return runBin(process.env.TASKS_MD_BIN || localLint, ["lint", ...args], opts);
 }
 
 /** Run git in `cwd` with the neutral identity; throws on failure. */

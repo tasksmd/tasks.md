@@ -27,7 +27,7 @@
 tasks install                     # auto-detect mode (default)
 tasks install --all               # install for every supported agent, even if its dir doesn't exist
 tasks install --agent claude      # install for one specific agent
-tasks install --hooks             # also install the pre-commit hook that runs tasks-lint
+tasks install --hooks             # also install the pre-commit hook that runs tasks-md lint
 ```
 
 ### Auto-detect algorithm

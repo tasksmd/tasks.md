@@ -42,7 +42,7 @@ tasks telemetry status                # anonymous usage counts: status, on, off,
 | `list` | `--priority <P0..P3>`, `--tag <t>`, `--unclaimed`, `--unblocked`, `--json` | Enumerate every task that matches. Default output is `<priority>\t<id>\t<summary>` per line; `--json` returns `{id, summary, priority, tags, blocked, claimed, file, line}` records. A priority outside P0-P3 exits 2 (case-insensitive) |
 | `stats` | `--json` | Queue overview by priority + throughput counted from `git log` |
 | `diff` | `[<ref>]`, `--json` | Show TASKS.md changes since the given git ref (default `HEAD`) |
-| `watch` | `[<dir>]`, `--fix` | Watch TASKS.md and auto-lint on save. `--fix` reuses `tasks-lint --fix` to remove `[x]` completed tasks. Logs one content-free event per lint run ([observability](../../docs/observability.md)); `TASKS_EVENTS=0` turns it off |
+| `watch` | `[<dir>]`, `--fix` | Watch TASKS.md and auto-lint on save. `--fix` reuses `tasks-md lint --fix` to remove `[x]` completed tasks. Logs one content-free event per lint run ([observability](../../docs/observability.md)); `TASKS_EVENTS=0` turns it off |
 | `sync <provider>` | provider-specific (below) | Sync issues from `github`, `jira`, or `linear` into TASKS.md |
 | `migrate` | `--to`, `--apply`, `--repo`, `--label`, `--guard`, `--json` | Move the queue to another backend (dry-run unless `--apply`). `--to git-native` (default) imports `TASKS.md` into the event log; `--to github-issues` opens one issue per task (template as body, `tasks.md` + `priority/P*` labels), skips titles that are already open, and skips any issue whose `--guard` command exits non-zero |
 | `fleet init` | `--backend`, `--agent`, `--all` | Idempotent one-prompt fleet install: writes `.tasksmd.json`, `lefthook.yml`, the projection workflow, installs agent commands, and prints ruleset guidance |
@@ -86,13 +86,13 @@ const best = pickBestTask(taskFiles);
 const tasks = listTasks(taskFiles, { unclaimedOnly: true, unblockedOnly: true });
 ```
 
-Linting lives in [`@tasks-md/lint`](../lint/), not in the CLI — there is exactly one canonical lint surface. `tasks watch --fix` calls into the same `lintFiles` backend internally.
+Install [tasks-md](../../native/tasks-md/) on PATH for `tasks watch`, `tasks install --hooks` and fleet hooks. Watch runs `tasks-md lint` on each changed file. Run `tasks-md lint TASKS.md packages/` for cross-file validation. Existing hooks keep their contents. Replace the old lint command with `tasks-md lint` when updating them.
 
 ## See also
 
 - [Specification](../../spec.md) — the canonical TASKS.md format
 - [Root README](../../README.md) — project overview and quick start
-- [`@tasks-md/lint`](../lint/) — TASKS.md linter
+- [`tasks-md lint`](../../native/tasks-md/) — TASKS.md linter
 - [`@tasks-md/parser`](../parser/) — shared TypeScript parser
 - [Agent skills](../../skills/) — `next-task`, `task-ops`, and the other workflows agents run
 - [User stories](../../docs/user-stories/) — runnable walkthroughs for every command

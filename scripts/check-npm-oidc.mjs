@@ -10,7 +10,7 @@
 // It prints the claims npm matches on, the HTTP status, and npm's message.
 // It never prints the GitHub token or the npm token.
 
-const PACKAGES = ["@tasks-md/parser", "@tasks-md/lint", "@tasks-md/cli"];
+const PACKAGES = ["@tasks-md/parser", "@tasks-md/cli"];
 const REGISTRY = "https://registry.npmjs.org";
 const CLAIMS = [
   "sub",

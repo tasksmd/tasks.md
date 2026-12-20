@@ -20,7 +20,7 @@ describe("runFleetInit", () => {
     const result = runFleetInit(dir);
     expect(existsSync(join(dir, ".tasksmd.json"))).toBe(true);
     expect(JSON.parse(readFileSync(join(dir, ".tasksmd.json"), "utf-8")).backend).toBe("git-native");
-    expect(existsSync(join(dir, "lefthook.yml"))).toBe(true);
+    expect(readFileSync(join(dir, "lefthook.yml"), "utf-8")).toContain("tasks-md lint {staged_files}");
     expect(existsSync(join(dir, ".github", "workflows", "tasks-snapshot.yml"))).toBe(true);
     expect(result.wrote.length).toBeGreaterThan(0);
     // Ruleset guidance is delegated to existing tools, not a bespoke manager.

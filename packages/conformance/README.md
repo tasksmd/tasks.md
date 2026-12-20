@@ -8,7 +8,7 @@ The backend conformance suite for [TASKS.md](https://github.com/tasksmd/tasks.md
 
 Conformance is **capability-scoped**, not pass/fail-monolithic. A check that needs a capability a backend does not declare is **skipped**, not failed. So three honestly-different compatibility levels exist:
 
-1. **File compatibility** — the backend reads/writes the `TASKS.md` *format* (validated by [`@tasks-md/lint`](../lint/), not this suite).
+1. **File compatibility** — the backend reads/writes the `TASKS.md` *format* (validated by [`tasks-md lint`](../../native/tasks-md/), not this suite).
 2. **Operation compatibility** — the backend performs the [agent-mediated operations](../../spec.md#agent-mediated-task-operations) (`create`/`claim`/`release`/`complete`/`render`, optionally `update`). Lifecycle checks like `release-and-reclaim` prove this.
 3. **Collision-free compatibility** — two agents never both hold the same task; claims carry fencing tokens; the snapshot is a byte-idempotent projection. The `same-task-race`, `claim-fencing`, `lease-expiry-and-steal`, and `idempotent-projection` checks prove this. **This is the property the file backend does NOT have** (its `(@agent)` claim is best-effort).
 

@@ -25,7 +25,7 @@ Set up the [TASKS.md](https://github.com/tasksmd/tasks.md) task queue and the `/
    - For a **fleet or any multi-contributor repo** (more than one writer on the queue): switch to the collision-free **git-native** backend with the `/migrate` command — or run `npx -y @tasks-md/cli migrate --apply` (imports the current `TASKS.md` into the `tasks-claims` log) **then** `npx -y @tasks-md/cli fleet init`, then `lefthook install`. Run `migrate --apply` before `fleet init` so a populated queue is never lost. See [`spec.md` § Fleet coordination](https://github.com/tasksmd/tasks.md/blob/main/spec.md#fleet-coordination).
 
 6. **Verify before reporting done.**
-   - `npx -y @tasks-md/lint TASKS.md` exits 0.
+   - Check `tasks-md lint TASKS.md` exits 0. If the command is missing, install it with `cargo install --locked --git https://github.com/tasksmd/tasks.md tasks-md` (stable Rust). See [native setup](https://github.com/tasksmd/tasks.md/tree/main/native/tasks-md).
    - `AGENTS.md` has exactly one `## Task Management` section.
    - Your own `next-task` skill folder exists at the right project-local path.
    - Last, with Node present: `npx -y @tasks-md/cli doctor` prints no `✗` line. Fix each `⚠` it can (the line names the command).

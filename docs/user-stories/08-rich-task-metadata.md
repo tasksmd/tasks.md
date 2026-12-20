@@ -278,7 +278,7 @@ cat > TASKS.md <<'EOF'
   - **Blocked**: needs-credentials — DATABASE_URL not provisioned
   - **Research**:
 EOF
-npx -y @tasks-md/lint TASKS.md || echo "lint exit $?"
+tasks-md lint TASKS.md || echo "lint exit $?"
 
 # 2) Add real notes + an ISO **Last-enriched** date — lint exits 0.
 cat > TASKS.md <<'EOF'
@@ -291,7 +291,7 @@ cat > TASKS.md <<'EOF'
   - **Research**: 2026-04-20 — drafted runner config sketch.
   - **Last-enriched**: 2026-04-20
 EOF
-npx -y @tasks-md/lint TASKS.md               # exits 0 — both fields are well-formed
+tasks-md lint TASKS.md               # exits 0 — both fields are well-formed
 cd .. && rm -rf tmp-tasks-demo
 ```
 

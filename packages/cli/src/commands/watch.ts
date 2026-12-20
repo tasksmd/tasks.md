@@ -1,7 +1,6 @@
-import { watch } from "node:fs";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { watch, readdirSync, statSync } from "node:fs";
 import { join, basename } from "node:path";
-import { lintFiles } from "@tasks-md/lint";
+import { spawnSync } from "node:child_process";
 import { recordEvent } from "../events.js";
 
 export interface LintResult {
@@ -45,8 +44,18 @@ export function discoverWatchFiles(directory: string): string[] {
 }
 
 export function lintTaskFile(filePath: string, fix = false): LintResult {
-  const { errors, fixed } = lintFiles([filePath], fix);
-  return { success: errors === 0, errors, fixed };
+  const args = fix ? ["lint", "--fix", filePath] : ["lint", filePath];
+  const result = spawnSync("tasks-md", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+  if (result.error) {
+    throw new Error(`Cannot run tasks-md lint. Install tasks-md on PATH. ${result.error.message}`);
+  }
+  // Forward fix notices. Watch prints its own summary and records the error count.
+  const lines = result.stdout.trimEnd().split("\n");
+  const summary = lines.pop() ?? "";
+  const counts = /^Checked \d+ file\(s\), (?:fixed (\d+) issue\(s\), |found )(\d+) (?:remaining )?error\(s\)$/.exec(summary);
+  if (!counts) throw new Error("No lint summary. Check the installed tasks-md version and file path.");
+  if (lines.length) console.log(lines.join("\n").trimEnd());
+  return { success: result.status === 0, errors: Number(counts[2]), fixed: Number(counts[1] ?? 0) };
 }
 
 export function startWatching(directory: string, options: WatchOptions = {}): void {

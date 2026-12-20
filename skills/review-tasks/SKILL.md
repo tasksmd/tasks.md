@@ -29,7 +29,7 @@ A queue rots quietly: shipped work never gets removed, premises go stale, and "s
 ```bash
 git_root=$(git rev-parse --show-toplevel 2>/dev/null || echo ".")
 cd "$git_root"
-npx @tasks-md/lint TASKS.md          # format problems first; fix them before the review
+tasks-md lint TASKS.md          # format problems first; fix them before the review
 snapshot=$(mktemp)
 npx @tasks-md/cli list --json > "$snapshot"    # every open task, any backend
 git log --oneline -30
@@ -107,7 +107,7 @@ Apply only verdicts that have evidence.
 4. **REWRITE:** make the exact fixes from the table. Keep the task ID stable.
 5. **BLOCKED-STALE:** remove or update the **Blocked** field.
 6. Remove deleted IDs from any allowlist or **Blocked by** reference that names them.
-7. Run `npx @tasks-md/lint TASKS.md` again, plus the repo's own task checks.
+7. Run `tasks-md lint TASKS.md` again, plus the repo's own task checks.
 8. Commit with a message that lists the verdict counts, for example `chore(tasks): review queue — 12 done, 4 obsolete, 6 reprioritized`. Put the report table in the PR body.
 
 ## Done when

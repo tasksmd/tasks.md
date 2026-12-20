@@ -15,7 +15,7 @@ Paste the prompt from the [README Installation](../../README.md#1-copy-this-prom
 Set up tasks.md in this repo: run `npx -y @tasks-md/cli init --install` to create
 TASKS.md and a "## Task Management" section in AGENTS.md, then install your own
 /next-task command with `npx -y @tasks-md/cli install --agent <your-name>`, verify
-with `npx -y @tasks-md/lint TASKS.md` and `npx -y @tasks-md/cli doctor`, and tell me
+with `tasks-md lint TASKS.md` and `npx -y @tasks-md/cli doctor`, and tell me
 what you did. If Node isn't available, write the files directly from
 https://github.com/tasksmd/tasks.md.
 ```
@@ -28,7 +28,7 @@ The agent follows the [`setup` skill](../../skills/setup/SKILL.md) — one plain
 2. **Create `TASKS.md`** if missing (never overwrite an existing one).
 3. **Merge** the `## Task Management` section into `AGENTS.md` — exactly once.
 4. **Install its own skills.** With Node: `tasks install --agent <self>` (force-installs even if the agent's config dir doesn't exist yet). Without Node: copy the skill folders directly.
-5. **Verify**: `npx -y @tasks-md/lint TASKS.md` exits 0, `AGENTS.md` has exactly one `## Task Management` section, the `next-task` skill folder exists.
+5. **Verify**: `tasks-md lint TASKS.md` exits 0, `AGENTS.md` has exactly one `## Task Management` section, the `next-task` skill folder exists.
 6. **Report** what it did.
 
 ## Why it's safe to re-run
