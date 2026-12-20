@@ -74,6 +74,8 @@ Allowlisted blocks with missing fields count as grandfathered. Quality warnings 
 | Rule-#9 fields *(opt-in)* | With `--require-prereg`: each ID block must have **Hypothesis**, **Success**/**Acceptance**, **Pivot**, **Measurement**, **Anchor** |
 | Rule-#9 quality *(warning)* | With `--require-prereg`: warns when **Measurement** has no command in backticks, **Pivot** repeats **Success**, or **Anchor** names no year, URL, or DOI |
 
+If `.tasksmd.json` fails to parse, check for missing quotes and trailing commas.
+
 ## Exit codes
 
 | Code | Meaning |

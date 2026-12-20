@@ -55,8 +55,10 @@ export function lintTaskFile(filePath: string, fix = false): LintResult {
   const counts = /^Checked \d+ file\(s\), (?:fixed (\d+) issue\(s\), |found )(\d+) (?:remaining )?error\(s\)$/.exec(summary);
   // A failed write emits a diagnostic on stderr and exits before the summary.
   // Discard tentative fix notices and keep watching for the next save.
-  if (!counts && result.status !== 0) return { success: false, errors: 1, fixed: 0 };
-  if (!counts) throw new Error("No lint summary. Check the installed tasks-md version and file path.");
+  if (!counts) {
+    console.error("No lint summary. Check the installed tasks-md version and file path.");
+    return { success: false, errors: 1, fixed: 0 };
+  }
   if (lines.length) console.log(lines.join("\n").trimEnd());
   return { success: result.status === 0, errors: Number(counts[2]), fixed: Number(counts[1] ?? 0) };
 }
