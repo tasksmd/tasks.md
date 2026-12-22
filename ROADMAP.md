@@ -44,8 +44,10 @@ It stays in the queue at P3:
 - new fleet commands: rebase, orphan closing, stale sweep
   ([#60](https://github.com/tasksmd/tasks.md/issues/60)–[#62](https://github.com/tasksmd/tasks.md/issues/62));
 - research on other task lists ([#63](https://github.com/tasksmd/tasks.md/issues/63));
-- outreach and a custom domain ([#64](https://github.com/tasksmd/tasks.md/issues/64)–[#66](https://github.com/tasksmd/tasks.md/issues/66));
+- a custom domain and maintainer programs ([#65](https://github.com/tasksmd/tasks.md/issues/65), [#66](https://github.com/tasksmd/tasks.md/issues/66));
 - local metrics for stories that no one is waiting on ([#78](https://github.com/tasksmd/tasks.md/issues/78)).
+
+Adoption outreach ([#64](https://github.com/tasksmd/tasks.md/issues/64)) stays at P2, because it answers the 2027-10-16 kill rule that an agent outside this repo reads `TASKS.md`.
 
 The non-goals and kill criteria in [VISION.md](VISION.md) stay as they are.
 
