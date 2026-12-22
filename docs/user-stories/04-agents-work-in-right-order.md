@@ -149,7 +149,7 @@ cat > TASKS.md <<'EOF'
 - [ ] Set up auth database schema
   - **ID**: auth-schema
 EOF
-npx -y @tasks-md/cli pick                    # picks the schema task
+npx -y @tasks-md/cli@0.10.2 pick                    # picks the schema task
 tasks-md lint TASKS.md               # exits 0 — `auth-schema` ID resolves
 cd .. && rm -rf tmp-tasks-demo
 ```

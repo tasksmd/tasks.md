@@ -3,27 +3,11 @@
 Read this before you change `.github/workflows/`, `scripts/sync-versions.sh`,
 or the release process. It moved here from `AGENTS.md`.
 
-The tag-triggered release (`.github/workflows/publish.yml`) and CI have sharp
-edges that cost real debugging time — captured here so they don't recur:
+CI and release have sharp edges that cost real debugging time. They are
+captured here so they don't recur:
 
-- **npm OIDC Trusted Publishing needs npm >= 11.5.1.** Node 22 ships npm 10.x,
-  which signs the provenance statement but **cannot authenticate the publish via
-  OIDC** — the publish `PUT` 404s (`'<pkg>@<version>' is not in this registry`)
-  even with a correct Trusted Publisher configured. The signature is: provenance
-  signs, then 404 on PUT. `publish.yml` runs `npm install -g npm@latest` after
-  `setup-node` for exactly this reason; do not remove it.
-- **Trusted Publishers are configured per-package on npmjs.com**, not in the repo.
-  `@tasks-md/parser` and `@tasks-md/cli` must each
-  list `tasksmd/tasks.md` -> `publish.yml` (no environment). Without that rule the
-  publish `PUT` 404s (`npm error 404 Not Found - PUT .../@tasks-md%2fparser`), as
-  the v0.10.3 run did on 2026-10-01 after the repo was recreated. The owner sets
-  both once with `scripts/setup-npm-trusted-publishing.sh` (see below).
-- **`publish.yml` never pushes to `main`.** The `main` rulesets (no
-  non-fast-forward, required `claim-check`) reject a push from the release job.
-  Bump versions in a PR with `bash scripts/sync-versions.sh <version>` before you
-  tag. The script also regenerates `CHANGELOG.md` (`scripts/changelog.mjs
-  --release <version> --write`), so the bump PR carries the new section. The workflow only checks the tag against `package.json` and stops before
-  publishing on a mismatch.
+- **Nothing goes to npm.** The `@tasks-md/*` packages are retired. No workflow
+  publishes them.
 - **`scripts/sync-versions.sh` must skip the private `@tasks-md/conformance`.**
   Bumping its cross-reference to `^<version>` makes `npm ci` try to fetch the
   unpublished package from the registry -> 404. It stays pinned `*` so it always
@@ -38,7 +22,7 @@ edges that cost real debugging time — captured here so they don't recur:
   plus a required `claim-check` ruleset, so an unclaimed code PR is blocked. Re-arm
   here or on any dogfood repo in one action with `scripts/arm-enforcement.sh`. The
   workflow installs the published cli at a **pinned** `CLI_VERSION` (not `@latest`) so
-  the required gate stays reproducible; bump it when `check-push` changes.
+  the required gate stays reproducible. It stays at 0.10.2, the last version on npm.
   A tooling failure (the cli did not install, has no `check-push`, or crashed)
   prints `claim-check could not run (cli/tooling problem)`, not the no-claim
   message. It fails closed when enforcing and warns when advisory. Only a
@@ -67,7 +51,6 @@ Never add a paid runner.
   results with saved npm outputs. The reusable workflow pins the composite
   action by SHA. That action builds the locked crate from its own checkout.
   Packed e2e tests install the native binary in a temporary prefix for US01 and US05.
-  The npm publish and trust scripts cover only the parser and CLI.
 - **Pin every action by commit SHA**, with the version in a comment:
   `uses: actions/checkout@<40-hex-sha> # v7.0.1`. A tag can move; a SHA cannot.
   To update a pin, read the SHA with
@@ -75,8 +58,7 @@ Never add a paid runner.
 - **Pin the runner image** (`ubuntu-24.04`), not `ubuntu-latest`.
 - **Start from a read-only token.** Each workflow sets
   `permissions: contents: read`. Only `tasks-snapshot.yml` (pushes the
-  snapshot branch) and `publish.yml` (`id-token: write` for npm OIDC) ask for
-  more.
+  snapshot branch) asks for more.
 - **No secrets.** No workflow reads a repository secret. Never use
   `pull_request_target`.
 - **Checkout keeps no credentials** (`persist-credentials: false`), except in
@@ -95,66 +77,20 @@ Check the pins: this must print `0`.
 grep -rhE --include='*.yml' 'uses: [^.]' .github | grep -vcE '@[0-9a-f]{40}'
 ```
 
-## Autonomous release
+## Release
 
-Standing approval from the owner on 2026-10-16: an agent may publish a
-release to npm **without asking**, but only when every check below holds.
-If any check fails, stop and report it. Do not work around it.
+A release is a tag and GitHub release notes. Standing approval from the owner on
+2026-10-16: an agent may cut one **without asking**, only when every check holds:
 
-The owner does one thing once, in a real terminal (npm asks for 2FA):
-
-```bash
-npm login
-bash scripts/setup-npm-trusted-publishing.sh
-```
-
-The script checks `npm whoami`, adds the `tasksmd/tasks.md` -> `publish.yml`
-trusted publisher to each package, skips a package that already has it, and
-reports (never revokes) a package that trusts something else. It stores no
-token. Re-running it is safe.
-
-### Preconditions (all must hold)
-
-1. **Trust is set.** The queue has no open task for the owner's one-time
-   `setup-npm-trusted-publishing.sh` run (`tasks list --json`).
-2. **The version bump is merged.** A PR that ran
-   `bash scripts/sync-versions.sh <version>` is merged to `main`, and every
-   `packages/*/package.json` on `origin/main` has that version.
-3. **The gate is green on `main`'s head.** In a fresh worktree at
-   `origin/main`: `npm ci && npm run build && npm test && npm run lint` exits 0,
-   and the latest `CI` run on that commit passed
-   (`gh run list --branch main --workflow CI -L 1`).
-4. **The version is new.** For each published package,
-   `npm view <pkg>@<version> version` prints nothing (not yet on npm), and the
-   tag `v<version>` does not exist (`git ls-remote --tags origin v<version>`).
-
-### Publish
+1. **The version bump is merged.** A PR that ran
+   `bash scripts/sync-versions.sh <version>` (it also writes `CHANGELOG.md`) is
+   on `main`.
+2. **The gate is green on `main`'s head** (`gh run list --branch main --workflow CI -L 1`).
+3. **The version is new** (`git ls-remote --tags origin v<version>` prints nothing).
 
 ```bash
-sha=$(git rev-parse origin/main)          # the commit you just verified
-gh release create "v<version>" --target "$sha" --generate-notes
-gh run watch "$(gh run list --workflow publish.yml -L 1 --json databaseId -q '.[0].databaseId')" --exit-status
-for p in @tasks-md/parser @tasks-md/cli; do npm view "$p" version; done
+gh release create "v<version>" --target "$(git rev-parse origin/main)" --generate-notes
 ```
-
-The release event runs `publish.yml`, which publishes through Trusted
-Publishing (OIDC) with provenance. Every `npm view` must print `<version>`.
-
-### Never
-
-- Never use an npm token, and never publish from a laptop (`npm publish`
-  stays human-only outside `publish.yml`).
-- Never re-run a failed publish blindly. Read the run log first. A 404 on
-  `PUT` means npm did not accept the OIDC login. `npm publish` hides the
-  reason, so ask npm directly: `gh workflow run publish.yml`, then read the
-  `oidc-check` job. It prints the claims and npm's answer for each package
-  (`scripts/check-npm-oidc.mjs`) and publishes nothing. If `npm trust list
-  <pkg>` shows no rule, reopen the owner's setup task.
-- Never unpublish to undo a bad release. Ship a fixed patch version.
-
-After a release, bump `CLI_VERSION` in `.github/workflows/tasks-claim-check.yml`
-when `check-push` changed.
-
 
 ## Native lint action archives
 

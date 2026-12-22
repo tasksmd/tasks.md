@@ -159,8 +159,8 @@ cat > TASKS.md <<'EOF'
 
 - [ ] Update docs (@bot)
 EOF
-npx -y @tasks-md/cli stats                   # 3 total, 1 blocked, 1 claimed, 1 available
-npx -y @tasks-md/cli list --unclaimed --unblocked   # only "Critical bug" remains
+npx -y @tasks-md/cli@0.10.2 stats                   # 3 total, 1 blocked, 1 claimed, 1 available
+npx -y @tasks-md/cli@0.10.2 list --unclaimed --unblocked   # only "Critical bug" remains
 
 # Commit, then add a new task to see `tasks diff`:
 git add -f TASKS.md
@@ -169,7 +169,7 @@ cat >> TASKS.md <<'EOF'
 
 - [ ] Refresh README
 EOF
-npx -y @tasks-md/cli diff                    # +1 added, 0 removed, 0 claimed
+npx -y @tasks-md/cli@0.10.2 diff                    # +1 added, 0 removed, 0 claimed
 cd .. && rm -rf tmp-tasks-demo
 ```
 

@@ -11,6 +11,8 @@ never picked after seeing the result (see the pre-registration rule in
 
 ## Metrics
 
+The npm packages get no more updates since 2026-12-22. The `npm_*` rows are history, not targets.
+
 | Metric | Goal | Pivot | Command | Baseline (2026-10-16) |
 |---|---|---|---|---|
 | `adoption`: root `TASKS.md` files with a `## P0` section on GitHub code search | ≥ 1,000 by 2027-06-30 | < 450 on 2027-03-31: rethink distribution, not features | `gh api -X GET search/code -f q='filename:TASKS.md path:/ "## P0"' --jq .total_count` | 340 |

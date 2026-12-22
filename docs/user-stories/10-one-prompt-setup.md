@@ -9,15 +9,16 @@ Adoption should cost one prompt, not a nine-command walkthrough. The developer p
 
 ## What the developer does
 
-Paste the prompt from the [README Installation](../../README.md#1-copy-this-prompt-into-your-agent) into their agent:
+Run the [README install command](../../README.md#installation):
+
+```bash
+npx -y skills add tasksmd/tasks.md --skill '*' -y
+```
+
+Then tell their agent:
 
 ```text
-Set up tasks.md in this repo: run `npx -y @tasks-md/cli init --install` to create
-TASKS.md and a "## Task Management" section in AGENTS.md, then install your own
-/next-task command with `npx -y @tasks-md/cli install --agent <your-name>`, verify
-with `tasks-md lint TASKS.md` and `npx -y @tasks-md/cli doctor`, and tell me
-what you did. If Node isn't available, write the files directly from
-https://github.com/tasksmd/tasks.md.
+Set up tasks.md in this repo.
 ```
 
 ## What the agent does
@@ -27,17 +28,17 @@ The agent follows the [`setup` skill](../../skills/setup/SKILL.md) — one plain
 1. **Confirm the repo root** (`git rev-parse --show-toplevel`).
 2. **Create `TASKS.md`** if missing (never overwrite an existing one).
 3. **Merge** the `## Task Management` section into `AGENTS.md` — exactly once.
-4. **Install its own skills.** With Node: `tasks install --agent <self>` (force-installs even if the agent's config dir doesn't exist yet). Without Node: copy the skill folders directly.
+4. **Install its own skills.** The install command did this. If the folder is missing, rerun it or copy the folders.
 5. **Verify**: `tasks-md lint TASKS.md` exits 0, `AGENTS.md` has exactly one `## Task Management` section, the `next-task` skill folder exists.
 6. **Report** what it did.
 
 ## Why it's safe to re-run
 
-Every step is idempotent — `tasks init` merges rather than clobbers, `tasks install --agent` is a no-op when already installed, and the `AGENTS.md` section is never duplicated. Re-pasting the prompt converges to the same state.
+Every step is idempotent — the skill merges and never clobbers, the installer overwrites only its own skill folders, and the `AGENTS.md` section is never duplicated. Asking again converges to the same state.
 
 ## Node-optional
 
-The CLI path (`tasks init` + `tasks install --agent <self>`) is preferred when `npx`/Node is available. When it isn't, the prompt instructs the agent to write `TASKS.md`, the `AGENTS.md` section, and its skill folders directly from the repo — the format is plain markdown with no tooling dependency.
+The install command needs Node.js. Without it, copy the skill folders with git. The queue itself is plain markdown with no tool dependency.
 
 ## GitHub-repo extras (optional)
 

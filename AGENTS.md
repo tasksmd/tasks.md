@@ -51,7 +51,7 @@ Do not claim work is complete until those commands pass.
 | Add an agent | `AGENT_MAPPINGS` in `packages/cli/src/commands/install.ts` | `skills/README.md`, [ARCHITECTURE.md](ARCHITECTURE.md#cross-agent-skills) |
 | Change the website | `docs/template.html`, `scripts/build-site.js` | none (`docs/index.html` is generated) |
 | Change the native `tasks-md` binary | `native/tasks-md/` (Rust, `cargo test`) | `native/tasks-md/README.md` |
-| Change CI or release | `.github/workflows/`, `scripts/sync-versions.sh`, `scripts/setup-npm-trusted-publishing.sh` | [docs/release-and-ci.md](docs/release-and-ci.md) |
+| Change CI or release | `.github/workflows/`, `scripts/sync-versions.sh` | [docs/release-and-ci.md](docs/release-and-ci.md) |
 | Add or change an example | `examples/` (must stay valid TASKS.md) | README if it shows a new feature |
 | Add a top-level doc | `docs/<name>.md` | a row in [docs/README.md](docs/README.md) |
 | Record a costly-to-reverse decision | `docs/decisions/NNNN-<slug>.md` (ADR) | a row in [docs/decisions/README.md](docs/decisions/README.md) |
@@ -63,7 +63,7 @@ Full text: [docs/editing-rules.md](docs/editing-rules.md).
 1. TypeScript packages are strict ESM for Node.js 18+.
 2. Markdown examples stay valid TASKS.md: `# Tasks`, `## P0`–`## P3`, checkbox tasks, indented bold metadata. Fence code with a language tag.
 3. Prefer small, obvious APIs. Merge overlapping tools or flags instead of adding new ones.
-4. Publishing (`npm publish`, releases, PRs, pushes) needs explicit current-session operator approval. Exception: an npm release via `gh release create` when every check in [docs/release-and-ci.md § Autonomous release](docs/release-and-ci.md#autonomous-release) holds (owner, 2026-10-16).
+4. Publishing (releases, PRs, pushes) needs explicit current-session operator approval. Exception: `gh release create` when every check in [docs/release-and-ci.md § Release](docs/release-and-ci.md#release) holds (owner, 2026-10-16). Nothing goes to npm.
 5. Never bypass hooks with `--no-verify`.
 6. Commit only scoped files. Never `git add -A`, `git add .`, `git reset --hard`, or `git clean -fd`.
 
@@ -103,7 +103,7 @@ Full policy: [docs/editing-rules.md](docs/editing-rules.md#task-queue-policy).
 - A skill is `skills/<name>/SKILL.md` with `name` and `description` front matter and at least 3 lines of steps. `npm run lint:skills` checks that shape and that every `gh issue` command in a skill uses flags the installed `gh` knows. The agentbrew revamp check also needs one line that starts with `gh issue`.
 - The owner's global gitignore lists `TASKS.md`. Fixture git repos in tests need `GIT_CONFIG_GLOBAL=/dev/null`.
 - In the agent sandbox, git push, ssh, and `npm ci` network access can fail. Run them outside the sandbox.
-- CI may install through a lagging registry mirror. Release, OIDC, and ruleset traps: [docs/release-and-ci.md](docs/release-and-ci.md).
+- CI may install through a lagging registry mirror. Release and ruleset traps: [docs/release-and-ci.md](docs/release-and-ci.md).
 - Hosted CI is free and hardened: pin each action by commit SHA, keep `ubuntu-24.04`, a read-only token, and no secrets ([rules](docs/release-and-ci.md#hosted-ci)).
 
 ## Delivery
@@ -114,7 +114,7 @@ Full policy: [docs/editing-rules.md](docs/editing-rules.md#task-queue-policy).
 4. Commit with a conventional header.
 5. Push and open a PR. The body says `Closes #<n>` and has `## Summary`, `## Details`, `## Docs`, and `## Visual proof` (a pasted terminal transcript).
 6. Wait for every CI check, then squash-merge (the issue closes). Remove the worktree and branch.
-7. Release: bump with `bash scripts/sync-versions.sh <version>` in a PR, then follow [§ Autonomous release](docs/release-and-ci.md#autonomous-release). Never publish with a token or from a laptop.
+7. Release: bump with `bash scripts/sync-versions.sh <version>` in a PR, then follow [§ Release](docs/release-and-ci.md#release). Nothing goes to npm.
 
 ## Docs upkeep
 

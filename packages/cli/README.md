@@ -1,20 +1,16 @@
 # @tasks-md/cli
 
-[![npm](https://img.shields.io/npm/v/@tasks-md/cli)](https://www.npmjs.com/package/@tasks-md/cli)
-
 Unified CLI for [TASKS.md](https://github.com/tasksmd/tasks.md) task queue management — pick tasks, sync from issue trackers, watch + auto-fix, and monitor queue health.
 
 ## Install
 
-```bash
-npm install -g @tasks-md/cli
-```
-
-Or run any subcommand directly with npx:
+This npm package gets no more updates. Version 0.10.2 stays available:
 
 ```bash
-npx -y @tasks-md/cli pick
+npx -y @tasks-md/cli@0.10.2 pick
 ```
+
+Newer commands on this page, such as `telemetry` and `migrate --to github-issues`, need a build from a clone (`bash scripts/setup.sh`). To set up a repo, use the [skills](../../README.md#installation).
 
 ## Use
 

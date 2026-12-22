@@ -225,17 +225,17 @@ Sixty-second walkthrough — every provider lives behind the same `tasks sync <p
 ```bash
 mkdir tmp-tasks-demo && cd tmp-tasks-demo
 git init -q
-npx -y @tasks-md/cli sync --help             # one unified subcommand list
-npx -y @tasks-md/cli sync github --help      # --repo, --label, --output, --merge
-npx -y @tasks-md/cli sync jira --help        # --project, --jql, --output, --merge, --max
-npx -y @tasks-md/cli sync linear --help      # --team (required), --project, --filter, ...
+npx -y @tasks-md/cli@0.10.2 sync --help             # one unified subcommand list
+npx -y @tasks-md/cli@0.10.2 sync github --help      # --repo, --label, --output, --merge
+npx -y @tasks-md/cli@0.10.2 sync jira --help        # --project, --jql, --output, --merge, --max
+npx -y @tasks-md/cli@0.10.2 sync linear --help      # --team (required), --project, --filter, ...
 
 # When you're ready to sync — run only the line that matches your tracker:
-#   npx -y @tasks-md/cli sync github --label tasks.md --output TASKS.md
-#   npx -y @tasks-md/cli sync jira   --project PROJ   --output TASKS.md
-#   npx -y @tasks-md/cli sync linear --team ENG       --output TASKS.md
+#   npx -y @tasks-md/cli@0.10.2 sync github --label tasks.md --output TASKS.md
+#   npx -y @tasks-md/cli@0.10.2 sync jira   --project PROJ   --output TASKS.md
+#   npx -y @tasks-md/cli@0.10.2 sync linear --team ENG       --output TASKS.md
 # Re-running with `--merge` preserves manual tasks:
-#   npx -y @tasks-md/cli sync github --label tasks.md --merge --output TASKS.md
+#   npx -y @tasks-md/cli@0.10.2 sync github --label tasks.md --merge --output TASKS.md
 cd .. && rm -rf tmp-tasks-demo
 ```
 

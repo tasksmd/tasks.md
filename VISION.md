@@ -146,7 +146,7 @@ the AI quality track, then every other improvement.
 
 | Must hold | Kind | Check | State on 2026-12-22 |
 |---|---|---|---|
-| npm gives users the version on `main` | blocks | `npm view @tasks-md/cli version` matches `packages/cli/package.json` | fails: 0.10.2, not 0.11.0 ([#57](https://github.com/tasksmd/tasks.md/issues/57)) |
+| A new user can install it with the README's first command, and that command shows no retirement notice | blocks | `npx -y skills add tasksmd/tasks.md --skill '*' -y` in an empty git repo installs 6 skills; `npm run lint` keeps it the first command | passes: 6 skills, no notice |
 | The default branch is green | blocks | `gh run list --branch main --workflow CI -L 1` | passes |
 | History is safe and logs hold no task text | blocks | `gh api repos/tasksmd/tasks.md/rulesets --jq length` prints 3; the telemetry tests pass | passes |
 | No user-reported bug is open | blocks | `gh issue list --search label:bug,lint-false-positive,sync` prints nothing | passes |
@@ -176,7 +176,7 @@ person's. Task: [#86](https://github.com/tasksmd/tasks.md/issues/86).
 Adoption is the outcome metric that counts, not any package's feature list. We
 measure it as the number of `TASKS.md` files with a `## P0` section that
 GitHub code search finds. Ready-made `/next-task` skills ship today for
-Claude Code, Codex, Cursor, and Gemini CLI (`npx tasks install`).
+Claude Code, Codex, Cursor, and Gemini CLI (`npx -y skills add tasksmd/tasks.md --skill '*' -y`).
 Every new agent that reads `TASKS.md` or ships first-class `/next-task`
 support is a milestone.
 

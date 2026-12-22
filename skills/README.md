@@ -13,7 +13,7 @@ Each skill is one plain folder: `skills/<name>/SKILL.md` with `name` and `descri
 
 ## Install
 
-`tasks install` copies every skill folder into each detected agent's skills directory. `--agent <name>` installs for one agent even when its directory does not exist yet; `--all` installs for every agent.
+Run `npx -y skills add tasksmd/tasks.md --skill '*' -y` in your repo. From a clone, `tasks install` copies every skill folder into each detected agent's skills directory. `--agent <name>` installs for one agent even when its directory does not exist yet; `--all` installs for every agent.
 
 | Agent | Skills directory |
 |---|---|
@@ -22,7 +22,7 @@ Each skill is one plain folder: `skills/<name>/SKILL.md` with `name` and `descri
 | Cursor | `.cursor/skills/<name>/` |
 | Gemini CLI | `.gemini/skills/<name>/` |
 
-Without Node, copy the folders by hand: `cp -r skills/* .claude/skills/`.
+Without Node, clone this repo and copy the folders by hand: `cp -r skills/* .claude/skills/`.
 
 ## Task operations
 

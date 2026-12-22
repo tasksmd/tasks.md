@@ -1,8 +1,6 @@
 # TASKS.md
 
 [![CI](https://github.com/tasksmd/tasks.md/actions/workflows/ci.yml/badge.svg)](https://github.com/tasksmd/tasks.md/actions/workflows/ci.yml)
-[![npm @tasks-md/parser](https://img.shields.io/npm/v/@tasks-md/parser?label=parser)](https://www.npmjs.com/package/@tasks-md/parser)
-[![npm @tasks-md/cli](https://img.shields.io/npm/v/@tasks-md/cli?label=cli)](https://www.npmjs.com/package/@tasks-md/cli)
 
 A lightweight spec for AI agent task queues — the companion to [AGENTS.md](https://agents.md/).
 
@@ -15,31 +13,20 @@ The product is the **task template**: a title, a priority, and fields such as `I
 **Who it is for:** developers and teams who let AI coding agents pick up work from a queue in the repo, alone or as a fleet.
 **Documentation:** the [documentation map](docs/README.md) lists every doc by question. Contributors and coding agents: read [`AGENTS.md`](AGENTS.md) first.
 
-Set it up with your agent. Paste this prompt into Claude Code, Cursor, Codex, or Gemini CLI:
-
-```text
-Set up tasks.md in this repo by following
-https://github.com/tasksmd/tasks.md/blob/main/INSTALL.md
-(it runs `npx -y @tasks-md/cli init --install`, installs your own /next-task
-command, and verifies with `tasks-md lint TASKS.md` and
-`npx -y @tasks-md/cli doctor`). Ask me whether I want to use tasks.md or
-contribute to it, fix each failing doctor line, and tell me what you did.
-If Node isn't available, write the files directly from
-https://github.com/tasksmd/tasks.md.
-```
-
-No agent? Run this one line. It is safe to rerun and ends with the doctor:
+Install the skills. Run this in your repo (it needs Node.js):
 
 ```bash
-npx -y @tasks-md/cli init --install && npx -y @tasks-md/cli doctor
+npx -y skills add tasksmd/tasks.md --skill '*' -y
 ```
+
+Then tell your agent: `Set up tasks.md in this repo.` The `setup` skill writes `TASKS.md` and the `AGENTS.md` section, then checks them. The command uses the open [`skills`](https://github.com/vercel-labs/skills) installer and covers Claude Code, Codex, Cursor, Gemini CLI, and others. No Node.js? [Copy the folders](#installation).
 
 ## Use cases
 
 - **Keep a backlog for your coding agent** — write ideas down as they come; the agent picks the next one with `/next-task`.
 - **Run a fleet of agents on one queue** — the git-native backend lets many agents claim tasks without taking the same one twice.
-- **Keep tasks in GitHub issues instead of a file** — declare `task_backend: github-issues` in `Agentfile.yaml`; `tasks migrate --to github-issues` moves the queue, and the linter stops a second source from coming back.
-- **Pull work in from an issue tracker** — `tasks sync github|jira|linear` turns issues into queue tasks.
+- **Keep tasks in GitHub issues instead of a file** — declare `task_backend: github-issues` in `Agentfile.yaml`; your agent files each task with `gh issue create`, and the linter stops a second source from coming back.
+- **Pull work in from an issue tracker** — `npx -y @tasks-md/cli@0.10.2 sync github|jira|linear` turns issues into queue tasks.
 - **Check a queue in CI** — the linter and GitHub Action catch broken queues on every push.
 - **One queue across many repos** — workspaces let an agent pick the best task across all of them.
 
@@ -95,21 +82,33 @@ xychart-beta
 
 ## Installation
 
-Two ways to add TASKS.md to a repo. Both are idempotent — safe to re-run, they merge and never clobber.
+1. **Install the skills.** Run this in your repo. It is safe to rerun.
 
-### 1. Give your agent the prompt
+   ```bash
+   npx -y skills add tasksmd/tasks.md --skill '*' -y
+   ```
 
-The prompt at the top of this page works in any agent (Claude Code, Cursor, Codex, Gemini CLI). It scaffolds the queue, wires up `AGENTS.md`, installs the agent's own skills, verifies, and reports back. The agent follows [INSTALL.md](INSTALL.md). The same steps ship as the `setup` skill for every supported agent — see [`skills/setup/SKILL.md`](skills/setup/SKILL.md).
+   Without Node.js, copy the folders with git:
 
-### 2. Or run this single command
+   ```bash
+   git clone --depth 1 https://github.com/tasksmd/tasks.md /tmp/tasks.md
+   mkdir -p .claude/skills && cp -r /tmp/tasks.md/skills/* .claude/skills/
+   ```
 
-```bash
-npx @tasks-md/cli init --install
-```
+   Use `.agents/skills`, `.cursor/skills`, or `.gemini/skills` for other agents.
 
-Creates `TASKS.md`, adds (or creates) a `## Task Management` section in `AGENTS.md`, installs the task skills (`next-task`, `task-ops`, …) for every agent it detects in the repo, and ends by running `tasks doctor`, which prints a `fix:` command under any problem. Drop the `npx` prefix after a global `npm install -g @tasks-md/cli`. Running a **fleet** — a team of machines each driving parallel agents on one queue? Also run `tasks fleet init` to switch to the collision-free [git-native backend](spec.md#fleet-coordination).
+2. **Set up the queue.** Tell your agent `Set up tasks.md in this repo.` It follows [`skills/setup/SKILL.md`](skills/setup/SKILL.md).
 
-Working on tasks.md itself? `bash scripts/setup.sh` installs, builds, tests, and lints this repo, then runs `tasks doctor` ([CONTRIBUTING.md](CONTRIBUTING.md)).
+3. **Add the checker** (optional, macOS or Linux with Homebrew):
+
+   ```bash
+   brew install fyodoriv/tap/tasks-md
+   tasks-md lint TASKS.md
+   ```
+
+**The `tasks` CLI gets no more updates.** Its npm packages are retired. Version 0.10.2 stays available: `npx -y @tasks-md/cli@0.10.2 <command>`. Where this README says `tasks <command>`, it means that. The skills now do the setup and the task operations. 0.10.2 has no `migrate --to github-issues`.
+
+Working on tasks.md itself? `bash scripts/setup.sh` installs, builds, tests, and lints this repo ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## What a TASKS.md looks like
 
@@ -164,7 +163,7 @@ In the default file backend the file *is* the surface, so hand-editing `TASKS.md
 
 ## Worked example: first 10 minutes
 
-Nine commands take a fresh repo from zero to a queue an agent can pick from. Output snippets below are real (`tasks` here is `npx -y @tasks-md/cli` — `npm install -g @tasks-md/cli` once to drop the `npx -y` prefix).
+These steps take a fresh repo to a queue an agent can pick from. The `pick`, `stats`, and `diff` steps use the CLI at 0.10.2, which gets no more updates.
 
 1. **Bootstrap a project.**
    ```bash
@@ -172,16 +171,12 @@ Nine commands take a fresh repo from zero to a queue an agent can pick from. Out
    echo "# README" > README.md && git add README.md && git commit -m "feat: init"
    ```
 
-2. **Scaffold the queue** — `tasks init` writes `TASKS.md` and creates (or updates) a `## Task Management` section in `AGENTS.md`.
+2. **Install the skills.**
    ```bash
-   npx -y @tasks-md/cli init
+   npx -y skills add tasksmd/tasks.md --skill '*' -y
    ```
-   Prints `✓ Created TASKS.md` and `✓ Created AGENTS.md with Task Management section`.
 
-3. **Install the task skills for your agent** — auto-detects from agent dirs (`.claude/`, `.cursor/`, `.agents/`, etc.). See [story 3 → Auto-detect algorithm](docs/user-stories/03-agents-work-through-queue.md#auto-detect-algorithm) for the full table.
-   ```bash
-   npx -y @tasks-md/cli install
-   ```
+3. **Set up the queue.** Tell your agent `Set up tasks.md in this repo.` It writes `TASKS.md` and a `## Task Management` section in `AGENTS.md`.
 
 4. **Edit `TASKS.md`** — paste these two tasks under the existing priority headings:
    ```markdown
@@ -199,7 +194,7 @@ Nine commands take a fresh repo from zero to a queue an agent can pick from. Out
 
 5. **Pick the next task** — read-only inspection of what `/next-task` would claim.
    ```bash
-   npx -y @tasks-md/cli pick
+   npx -y @tasks-md/cli@0.10.2 pick
    ```
    ```
    Picked "Fix the crash on startup" (P0)
@@ -212,12 +207,13 @@ Nine commands take a fresh repo from zero to a queue an agent can pick from. Out
 
 6. **Validate the queue against the spec.**
    ```bash
+   brew install fyodoriv/tap/tasks-md
    tasks-md lint TASKS.md     # → Checked 1 file(s), found 0 error(s)
    ```
 
 7. **Check queue health.**
    ```bash
-   npx -y @tasks-md/cli stats
+   npx -y @tasks-md/cli@0.10.2 stats
    ```
    ```
    📋 Queue Overview
@@ -230,7 +226,7 @@ Nine commands take a fresh repo from zero to a queue an agent can pick from. Out
    ```bash
    git add TASKS.md && git commit -m "chore: queue 2 items"
    echo "- [ ] Update README" >> TASKS.md
-   npx -y @tasks-md/cli diff           # → ➕ Added (1): Update README
+   npx -y @tasks-md/cli@0.10.2 diff           # → ➕ Added (1): Update README
    ```
 
 9. **Run the autonomous loop** — `/next-task` from inside your agent picks, claims, works, removes, and repeats. See [story 3](docs/user-stories/03-agents-work-through-queue.md) for the precise picking algorithm. See [story 6](docs/user-stories/06-issue-tracker-flows-to-agents.md) when you want issues from GitHub / Jira / Linear feeding the queue automatically.
@@ -347,10 +343,10 @@ The most useful thing about TASKS.md is a single command: "pick the next task an
 
 ### Install
 
-Auto-detect your agents and install the command:
+Install the skills for your agents:
 
 ```bash
-npx @tasks-md/cli install
+npx -y skills add tasksmd/tasks.md --skill '*' -y
 ```
 
 Or copy manually into your project (commit it so your team gets it too):
@@ -431,7 +427,7 @@ You're always adding to the queue. The agent is always draining it. This is the 
 
 ### CLI
 
-The [`@tasks-md/cli`](packages/cli/) provides task queue management — pick tasks, lint files, sync from issue trackers, and install agent commands.
+The [`@tasks-md/cli`](packages/cli/) provides task queue management — pick tasks, lint files, sync from issue trackers, and install agent commands. Its npm package gets no more updates; 0.10.2 stays available as `npx -y @tasks-md/cli@0.10.2 <command>`. `tasks telemetry` is not in that version.
 
 | Command | What it does |
 |---------|-------------|
@@ -448,14 +444,14 @@ The [`@tasks-md/cli`](packages/cli/) provides task queue management — pick tas
 Quick examples:
 
 ```bash
-npx @tasks-md/cli pick                          # pick highest-priority unblocked non-standing task
-npx @tasks-md/cli list --unclaimed --unblocked  # list every pickable task
-npx @tasks-md/cli stats                         # queue overview and throughput
+npx -y @tasks-md/cli@0.10.2 pick                          # pick highest-priority unblocked non-standing task
+npx -y @tasks-md/cli@0.10.2 list --unclaimed --unblocked  # list every pickable task
+npx -y @tasks-md/cli@0.10.2 stats                         # queue overview and throughput
 tasks-md lint TASKS.md                     # validate against spec (native binary)
-npx @tasks-md/cli sync github --merge           # sync GitHub Issues into TASKS.md
+npx -y @tasks-md/cli@0.10.2 sync github --merge           # sync GitHub Issues into TASKS.md
 ```
 
-Run `npx @tasks-md/cli <command> --help` for full options on any command.
+Run `npx -y @tasks-md/cli@0.10.2 <command> --help` for full options on any command.
 
 ### Task operations in skills
 
@@ -597,54 +593,7 @@ They're companions. AGENTS.md tells agents how your project works (build command
 
 ## Releasing
 
-The parser and CLI in [`packages/`](packages/) share a single version and are published together:
-
-| Package | npm |
-|---------|-----|
-| [`@tasks-md/parser`](packages/parser/) | [![npm](https://img.shields.io/npm/v/@tasks-md/parser)](https://www.npmjs.com/package/@tasks-md/parser) |
-| [`@tasks-md/cli`](packages/cli/) | [![npm](https://img.shields.io/npm/v/@tasks-md/cli)](https://www.npmjs.com/package/@tasks-md/cli) |
-
-### How to release
-
-1. Bump all package versions in a PR (`bash scripts/sync-versions.sh 0.3.1`) and merge it
-2. Go to [GitHub Releases → New](https://github.com/tasksmd/tasks.md/releases/new)
-3. Create a new tag with a `v` prefix (e.g. `v0.3.1`) targeting `main`
-4. Add release notes (GitHub can auto-generate them)
-5. Click **Publish release**
-
-Or from the CLI:
-
-```bash
-gh release create v0.3.1 --generate-notes
-```
-
-The [publish workflow](.github/workflows/publish.yml) runs automatically and:
-1. Checks that all `package.json` versions match the tag (it stops before publishing if they don't)
-2. Builds and runs the full test suite
-3. Publishes every package to npm in dependency order
-
-The workflow never pushes to `main`, because the `main` rulesets reject direct pushes.
-
-### Setup (one-time)
-
-The workflow publishes through npm [Trusted Publishing](https://docs.npmjs.com/trusted-publishers) (GitHub OIDC). There is no `NPM_TOKEN` secret. The owner sets the trust rule for every package once, in a real terminal:
-
-```bash
-npm login
-bash scripts/setup-npm-trusted-publishing.sh
-```
-
-Agents may cut a release without asking only when every check in [docs/release-and-ci.md § Autonomous release](docs/release-and-ci.md#autonomous-release) holds.
-
-### Manual publishing
-
-Owner-only fallback when the workflow cannot run (agents never publish from a laptop):
-
-```bash
-npm login                          # authenticate once (2FA)
-scripts/sync-versions.sh 0.3.1    # bump all package versions
-scripts/publish-all.sh             # publish in dependency order (requires OTP)
-```
+A release is a GitHub release with notes. Nothing goes to npm. See [docs/release-and-ci.md § Release](docs/release-and-ci.md#release).
 
 ## Contributing
 
