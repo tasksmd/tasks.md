@@ -18,11 +18,12 @@ edges that cost real debugging time — captured here so they don't recur:
   publish `PUT` 404s (`npm error 404 Not Found - PUT .../@tasks-md%2fparser`), as
   the v0.10.3 run did on 2026-10-01 after the repo was recreated. The owner sets
   both once with `scripts/setup-npm-trusted-publishing.sh` (see below).
-- **OIDC publish fails for this repository today.** GitHub gives repositories
-  created after 2026-07-15 an immutable OIDC subject
+- **OIDC publish fails for this repository today.** The likely cause: GitHub
+  gives repositories created after 2026-07-15 an immutable OIDC subject
   (`repo:owner@<id>/name@<id>:…`), and npm answers the token exchange with
   `404 package not found` ([npm/cli#9969](https://github.com/npm/cli/issues/9969)).
-  The trust rules are correct; do not recreate them. See
+  This is not proven by a controlled test. The trust rules list the right
+  values; do not recreate them. See
   [§ Staged publish fallback](#staged-publish-fallback).
 - **A re-run uses the workflow file of the release tag.** A fix in
   `publish.yml` reaches npm only through a new release tag.
@@ -85,9 +86,10 @@ Never add a paid runner.
   `permissions: contents: read`. Only `tasks-snapshot.yml` (pushes the
   snapshot branch) and `publish.yml` (`id-token: write` for npm OIDC) ask for
   more.
-- **One secret.** Only the publish step of `publish.yml` reads a repository
-  secret, `NPM_TOKEN` ([§ Staged publish fallback](#staged-publish-fallback)).
-  Never add another, and never use `pull_request_target`.
+- **One secret.** Only the `stage` job of `publish.yml` reads a secret,
+  `NPM_TOKEN`, from the `npm-stage` environment
+  ([§ Staged publish fallback](#staged-publish-fallback)). Never add another,
+  and never use `pull_request_target`.
 - **Checkout keeps no credentials** (`persist-credentials: false`), except in
   `tasks-snapshot.yml`, which must push.
 - **Superseded runs stop.** `ci.yml` cancels an older run of the same pull
@@ -152,28 +154,42 @@ except after a staged publish, which waits for the maintainer.
 
 ### Staged publish fallback
 
-When `npm publish` fails, `publish.yml` runs `npm stage publish` with the
-`NPM_TOKEN` secret. The run passes with a warning, and nothing is public yet.
-An agent stops there and asks the maintainer to approve with 2FA, parser first:
+When `npm publish` fails with the login 404 (`E404` on the `PUT`), the
+`publish` job packs the built files, and the `stage` job runs `npm stage
+publish` with the `NPM_TOKEN` secret. Any other failure stays red and stages
+nothing. After staging, the run passes with a warning, and nothing is public
+yet. An agent stops there and asks the maintainer to approve with 2FA.
+
+Approve in this order. npm has `parser` and `cli` at 0.10.2, so a public
+`cli` 0.11.x with no public `parser` breaks installs with `ETARGET`.
 
 ```bash
-npm stage list @tasks-md/parser    # prints the stage id
+npm stage list @tasks-md/parser              # prints the stage id
 npm stage approve <stage-id>
+npm view @tasks-md/parser@<version> version  # must print <version>
 npm stage list @tasks-md/cli
 npm stage approve <stage-id>
 ```
 
-- The token is a granular token with **Read and write (stage only)** access to
-  `@tasks-md/parser` and `@tasks-md/cli`, and an expiry date. It cannot make a
-  version public by itself. Only the maintainer creates and stores it.
-- Without the secret, the step fails with a message that names it.
-- A second run for a version that is already staged fails. Approve or reject
-  the staged version first.
-- Remove the fallback and the secret when npm/cli#9969 is fixed.
+The token:
+
+- A granular token with **Read and write (stage only)** access to
+  `@tasks-md/parser` and `@tasks-md/cli` only, **Bypass 2FA** off, and a short
+  expiry (30 days or less). Only the maintainer creates and stores it.
+- It cannot publish a version directly, but it **can still move dist-tags and
+  deprecate versions**. npm says a stage-only token is not a security boundary
+  ([about access tokens](https://docs.npmjs.com/about-access-tokens)). Treat a
+  leak as serious: revoke the token and check `npm dist-tag ls`.
+- It lives in the `npm-stage` environment, not in the repository secrets. Limit
+  that environment to `v*` tags and require a maintainer's review.
+
+A second run for a version that is already staged fails. Approve or reject the
+staged version first. Remove the `stage` job and the secret when npm can log in
+again.
 
 ### Never
 
-- Never use an npm token outside the staged publish step, never give an agent
+- Never use an npm token outside the `stage` job, never give an agent
   the token, and never publish from a laptop (`npm publish`
   stays human-only outside `publish.yml`).
 - Never re-run a failed publish blindly. Read the run log first. A 404 on

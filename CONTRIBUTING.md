@@ -119,7 +119,7 @@ The flow:
 
 1. **Create a GitHub release** with a `vX.Y.Z` tag from the [Releases page](https://github.com/tasksmd/tasks.md/releases). The tag name is the source of truth for the version — `scripts/sync-versions.sh` updates the published package versions to match.
 2. **The `Publish to npm` workflow runs automatically** ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)). It installs, builds, runs the full test suite, then publishes any package whose `version` isn't already on npm.
-3. **No `NPM_TOKEN` secret is required.** The workflow uses [npm Trusted Publishers](https://docs.npmjs.com/trusted-publishers) — npm verifies the GitHub Actions OIDC token against the publisher rule configured per-package on npmjs.com.
+3. **Publishing needs no `NPM_TOKEN` secret.** The workflow uses [npm Trusted Publishers](https://docs.npmjs.com/trusted-publishers) — npm verifies the GitHub Actions OIDC token against the publisher rule configured per-package on npmjs.com.
 4. **Every published artifact carries a [provenance attestation](https://docs.npmjs.com/generating-provenance-statements)** (`npm publish --provenance`). Consumers can verify it with `npm audit signatures`.
 
 ### One-time Trusted Publisher setup (per package)

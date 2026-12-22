@@ -296,7 +296,7 @@ describe("publish workflow", () => {
     });
 
     it("sets --ignore-scripts on every publish command", () => {
-      const commands = workflow.split("\n").filter((line) => /npm (stage )?publish --/.test(line));
+      const commands = workflow.split("\n").filter((line) => !line.trim().startsWith("#") && /npm (stage )?publish .*--access/.test(line));
       expect(commands).toHaveLength(2);
       for (const command of commands) expect(command).toContain("--ignore-scripts");
     });
