@@ -750,18 +750,21 @@ describe("tasks-lint", () => {
   });
 });
 
-// A new syntax error should tell users how to fix it.
+// Check validation diagnostics, including backend errors returned to lint.rs.
 describe("lint actionable error messages", () => {
-  const path = join(import.meta.dirname, "../../../../native/tasks-md/src/lint/syntax.rs");
-  const source = readFileSync(path, "utf8");
-  const messages = [...source.matchAll(/\berror\(\s*(?:file,\s*[^,]+,\s*)?(?:&?format!\(\s*)?"([^"]+)"/g)];
-
-  it("covers at least 15 syntax diagnostics", () => {
-    expect(messages.length).toBeGreaterThanOrEqual(15);
-  });
-
-  it("every error message names the fix", () => {
-    for (const [, message] of messages) expect(message).toMatch(/(;\s|→\s|\b(?:must|should|use)\b)/i);
+  const root = join(import.meta.dirname, "../../../../native/tasks-md/src");
+  it.each([
+    ["lint/syntax.rs", 15],
+    ["lint.rs", 1],
+    ["lint/tasks.rs", 2],
+    ["lint/backend.rs", 4],
+  ] as const)("%s names the fix in each diagnostic", (file, minimum) => {
+    const source = readFileSync(join(root, file), "utf8");
+    // Match error calls and returned errors with plain or raw Rust strings.
+    const diagnostic = /\b(?:error|Err|ok_or_else)\(\s*(?:&?file,\s*[^,]+,\s*|\|\|\s*)?(?:&?format!\(\s*)?(?:r#"(.*?)"#|"([^"]+)")/g;
+    const messages = [...source.matchAll(diagnostic)].map(([, raw, plain]) => raw ?? plain);
+    expect(messages.length).toBeGreaterThanOrEqual(minimum);
+    for (const message of messages) expect(message).toMatch(/(;\s|→\s|\b(?:must|should|use|move)\b)/i);
   });
 });
 

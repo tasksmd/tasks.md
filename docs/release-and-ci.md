@@ -158,6 +158,10 @@ when `check-push` changed.
 
 ## Native lint action archives
 
+When the native linter or composite action changes, commit those changes first.
+In a second commit, update the full action SHA in `.github/workflows/tasks-lint.yml`
+to that commit. Verify `workflow-dogfood` runs the new revision before merging.
+
 The Actions runner follows links when staging remote actions. The optional
 `scripts/check-zero-ship-streak.mjs` symlink points outside the shipped files.
 Keep its `export-ignore` entry in `.gitattributes` so the runner can unpack the

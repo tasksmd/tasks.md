@@ -47,7 +47,7 @@ pub fn check(path: &Path, text: &str) -> Result<(), String> {
         let data = fs::read_to_string(&config)
             .ok()
             .and_then(|s| json::parse(&s).ok())
-            .ok_or_else(|| format!(".tasksmd.json is not valid JSON (at {})", config.display()))?;
+            .ok_or_else(|| format!(".tasksmd.json is not valid JSON (at {}); check for missing quotes or trailing commas", config.display()))?;
         if let Some(value) = data["backend"].as_str() {
             declarations.push((".tasksmd.json", value.to_owned()));
         }

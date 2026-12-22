@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       paths:
-        description: 'Space-separated list of files or directories to lint (default: TASKS.md)'
+        description: 'Space-separated literal files or directories. Flags and globs are unsupported.'
         required: false
         type: string
         default: 'TASKS.md'
@@ -13,6 +13,11 @@ on:
         required: false
         type: string
         default: '22'
+      require-prereg:
+        description: 'Require pre-registration fields on tasks with IDs'
+        required: false
+        type: boolean
+        default: false
       fix:
         description: 'Run in --fix mode (auto-fix deterministic issues)'
         required: false
@@ -31,7 +36,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: tasksmd/tasks.md/.github/actions/lint@a881f75bee8f407f379e68e5b7146e75855465a0 # native lint with archive fix (#84)
+      # When native/tasks-md lint or the action changes, pin a commit containing both.
+      - uses: tasksmd/tasks.md/.github/actions/lint@fc9a1c7434cfeef545bd25f583f7e62224d007cc # native lint with require-prereg (#76)
         with:
           paths: ${{ inputs.paths }}
           fix: ${{ inputs.fix }}
+          require-prereg: ${{ inputs.require-prereg }}

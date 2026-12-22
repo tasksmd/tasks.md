@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   chmodSync, mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync, realpathSync,
 } from "node:fs";
@@ -91,6 +91,16 @@ describe("discoverWatchFiles", () => {
 });
 
 describe("lintTaskFile", () => {
+  it("keeps the version hint when lint exits without a summary", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(lintTaskFile(join(tempDir, "missing.md")).success).toBe(false);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining("Check the installed tasks-md version"));
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it.skipIf(process.getuid?.() === 0)("recovers after a read-only queue becomes writable", () => {
     const file = join(tempDir, "TASKS.md");
     const before = "# Tasks\n## P1\n- [x] Done\n- [ ] Open\n";

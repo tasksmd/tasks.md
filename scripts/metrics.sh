@@ -86,7 +86,7 @@ fi
 row metric value goal pivot
 row adoption "$adoption" ">=1000 by 2027-06-30" "<450 on 2027-03-31"
 row npm_cli_weekly "$(downloads @tasks-md/cli)" ">=200 by 2027-06-30" "<50 on 2027-03-31"
-row npm_lint_weekly "$(downloads @tasks-md/lint)" ">=974 (no drop)" "<500 for 4 weeks"
+row npm_lint_weekly "$(downloads @tasks-md/lint)" "historical only" "none (migrated to native lint)"
 row npm_parser_weekly "$(downloads @tasks-md/parser)" ">=979 (no drop)" "<500 for 4 weeks"
 row npm_mcp_weekly "$(downloads tasks-mcp)" ">=50 by 2027-06-30" "<10 on 2027-03-31"
 row gate_ms "$gate_ms" "<=120000 full" ">180000 full"

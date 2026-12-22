@@ -72,8 +72,13 @@ impl Report {
             if let Some(id) = t.id {
                 let n = t.id_line.unwrap_or(t.start);
                 if !re!(r"^[a-z0-9]+(-[a-z0-9]+)*$").is_match(&id) {
-                    let rule = "must be kebab-case (lowercase letters, numbers, hyphens)";
-                    self.error(file, n, format!("ID '{id}' {rule}"));
+                    self.error(
+                        file,
+                        n,
+                        format!(
+                            "ID '{id}' must be kebab-case (lowercase letters, numbers, hyphens)"
+                        ),
+                    );
                 }
                 if let Some((path, first)) = self.ids.get(&id) {
                     let location = if file == path {
