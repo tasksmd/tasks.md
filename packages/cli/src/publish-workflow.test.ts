@@ -13,22 +13,52 @@ const workflow = readFileSync(join(repoRoot, ".github", "workflows", "publish.ym
 const CHECK_STEP = "Check package versions match the tag";
 const PACKAGES = ["parser", "cli"];
 const PUBLISH_STEP = "Publish packages to npm (Trusted Publishing + provenance)";
+const STAGE_STEP = "Stage packages for maintainer approval";
 
-// npm refuses the OIDC login for this repo (npm/cli#9969), so the step falls
-// back to a staged publish. The fake npm logs each write call with its token.
+// The fake npm logs each write call. Like the real one, it runs a package
+// script on publish unless --ignore-scripts is set; the script logs what it
+// can read from the environment.
 const FAKE_NPM = `#!/bin/sh
 case "$1" in
   view) [ "$FAKE_NPM_MODE" = "published" ] && exit 0; exit 1 ;;
+  pack)
+    name=$(basename "$PWD")
+    while [ $# -gt 0 ]; do [ "$1" = "--pack-destination" ] && dest=$2; shift; done
+    echo "pack $name" >> "$FAKE_NPM_LOG"
+    : > "$dest/tasks-md-$name-1.2.3.tgz"
+    exit 0 ;;
+  publish|stage)
+    case " $* " in
+      *" --ignore-scripts "*) ;;
+      *) echo "script saw [\${NPM_TOKEN:-}\${NODE_AUTH_TOKEN:-}]" >> "$FAKE_NPM_LOG" ;;
+    esac ;;
+esac
+case "$1" in
   publish)
-    echo "publish \${NODE_AUTH_TOKEN:-no-token}" >> "$FAKE_NPM_LOG"
-    [ "$FAKE_NPM_MODE" = "oidc-ok" ] && exit 0
-    echo "npm error code E404" >&2; exit 1 ;;
+    echo "publish $(basename "$PWD")" >> "$FAKE_NPM_LOG"
+    case "$FAKE_NPM_MODE" in
+      oidc-ok) exit 0 ;;
+      network) echo "npm error code ECONNRESET" >&2; exit 1 ;;
+      view-404) echo "npm error code E404" >&2; echo "npm error 404 Not Found - GET https://registry.npmjs.org/x" >&2; exit 1 ;;
+    esac
+    echo "npm error code E404" >&2
+    echo "npm error 404 Not Found - PUT https://registry.npmjs.org/@tasks-md%2fparser - Not found" >&2
+    exit 1 ;;
   stage)
-    echo "stage-$2 \${NODE_AUTH_TOKEN:-no-token}" >> "$FAKE_NPM_LOG"
+    echo "stage-$2 $(basename "$3") \${NODE_AUTH_TOKEN:-no-token}" >> "$FAKE_NPM_LOG"
     [ "$FAKE_NPM_MODE" = "stage-fails" ] && exit 1
     exit 0 ;;
 esac
 `;
+
+// The lines of one job: from "  <name>:" to the next job.
+function job(yaml: string, name: string): string {
+  const lines = yaml.split("\n");
+  const start = lines.indexOf(`  ${name}:`);
+  if (start < 0) return "";
+  const end = lines.findIndex((line, index) => index > start && /^ {2}[\w-]+:/.test(line));
+  return lines.slice(start, end < 0 ? undefined : end).join("\n");
+}
 
 // Return the `run: |` block of the named step, de-indented.
 function stepRun(yaml: string, name: string): string {
@@ -126,23 +156,29 @@ describe("publish workflow", () => {
     }, SLOW_MS);
   });
 
-  describe("publish step", () => {
+  describe("publish and stage steps", () => {
     beforeEach(() => {
       dir = mkdtempSync(join(tmpdir(), "tasksmd-publish-step-"));
       mkdirSync(join(dir, "bin"));
+      mkdirSync(join(dir, "staged"));
       writeFileSync(join(dir, "bin", "npm"), FAKE_NPM);
       chmodSync(join(dir, "bin", "npm"), 0o755);
     });
     afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-    function runPublish(mode: string, token: string): { code: number; output: string; calls: string[] } {
+    // Run one step with the environment the workflow gives it: the token is
+    // set only when the step's job reads the secret.
+    function runStep(jobName: string, stepName: string, mode: string, token = "stage-secret") {
+      const block = job(workflow, jobName);
       const log = join(dir, "npm.log");
+      const output = join(dir, "output");
       writeFileSync(log, "");
+      writeFileSync(output, "");
       const result = spawnSync(
         "bash",
-        ["--noprofile", "--norc", "-eo", "pipefail", "-c", stepRun(workflow, PUBLISH_STEP)],
+        ["--noprofile", "--norc", "-eo", "pipefail", "-c", stepRun(block, stepName)],
         {
-          cwd: repoRoot,
+          cwd: jobName === "publish" ? repoRoot : dir,
           env: {
             ...process.env,
             BASH_ENV: "",
@@ -150,7 +186,9 @@ describe("publish workflow", () => {
             FAKE_NPM_MODE: mode,
             FAKE_NPM_LOG: log,
             NODE_AUTH_TOKEN: "",
-            NPM_TOKEN: token,
+            NPM_TOKEN: block.includes("secrets.NPM_TOKEN") ? token : "",
+            RUNNER_TEMP: dir,
+            GITHUB_OUTPUT: output,
             GITHUB_STEP_SUMMARY: join(dir, "summary.md"),
           },
           encoding: "utf-8",
@@ -160,49 +198,107 @@ describe("publish workflow", () => {
         code: result.status ?? 1,
         output: `${result.stdout}${result.stderr}`,
         calls: readFileSync(log, "utf-8").split("\n").filter(Boolean),
+        outputs: readFileSync(output, "utf-8").trim(),
       };
     }
+    const publish = (mode: string) => runStep("publish", PUBLISH_STEP, mode);
 
-    it("publishes through OIDC and leaves the token unused", () => {
-      const { code, calls } = runPublish("oidc-ok", "stage-secret");
-      expect(code).toBe(0);
-      expect(calls).toEqual(["publish no-token", "publish no-token"]);
+    it("never shows the token to a package script", () => {
+      const { calls } = publish("oidc-fails");
+      expect(calls.join("\n")).not.toContain("stage-secret");
+      expect(calls.filter((call) => call.startsWith("script saw"))).toEqual([]);
     }, SLOW_MS);
 
-    it("stages each package with the token when the OIDC publish fails", () => {
-      const { code, output, calls } = runPublish("oidc-fails", "stage-secret");
+    it("stays red on a network error and stages nothing", () => {
+      const { code, calls, outputs } = publish("network");
+      expect(code).not.toBe(0);
+      expect(calls).toEqual(["publish parser"]);
+      expect(outputs).toBe("");
+    }, SLOW_MS);
+
+    it("stays red on a 404 that is not from the publish PUT", () => {
+      const { code, calls } = publish("view-404");
+      expect(code).not.toBe(0);
+      expect(calls).toEqual(["publish parser"]);
+    }, SLOW_MS);
+
+    it("publishes through OIDC and asks for no staging", () => {
+      const { code, calls, outputs } = publish("oidc-ok");
+      expect(code).toBe(0);
+      expect(calls).toEqual(["publish parser", "publish cli"]);
+      expect(outputs).toBe("stage=");
+    }, SLOW_MS);
+
+    it("packs both packages after the login 404 and does not publish cli ahead of parser", () => {
+      const { code, calls, outputs } = publish("oidc-fails");
+      expect(code).toBe(0);
+      expect(calls).toEqual(["publish parser", "pack parser", "pack cli"]);
+      expect(outputs).toBe("stage=parser cli");
+    }, SLOW_MS);
+
+    it("skips a version that npm already has", () => {
+      const { code, calls, outputs } = publish("published");
+      expect(code).toBe(0);
+      expect(calls).toEqual([]);
+      expect(outputs).toBe("stage=");
+    }, SLOW_MS);
+
+    function pack(...names: string[]): void {
+      for (const name of names) writeFileSync(join(dir, "staged", `tasks-md-${name}-1.2.3.tgz`), "");
+    }
+
+    it("stages the packed files, parser first, and says to approve parser first", () => {
+      pack("cli", "parser");
+      const { code, output, calls } = runStep("stage", STAGE_STEP, "oidc-fails");
       expect(code).toBe(0);
       expect(calls).toEqual([
-        "publish no-token",
-        "stage-publish stage-secret",
-        "publish no-token",
-        "stage-publish stage-secret",
+        "stage-publish tasks-md-parser-1.2.3.tgz stage-secret",
+        "stage-publish tasks-md-cli-1.2.3.tgz stage-secret",
       ]);
+      const summary = readFileSync(join(dir, "summary.md"), "utf-8");
+      for (const text of [output, summary]) {
+        const approveParser = text.indexOf("approve @tasks-md/parser first");
+        const view = text.indexOf("npm view @tasks-md/parser@1.2.3 version");
+        const approveCli = text.indexOf("then approve @tasks-md/cli");
+        expect(approveParser).toBeGreaterThan(-1);
+        expect(view).toBeGreaterThan(approveParser);
+        expect(approveCli).toBeGreaterThan(view);
+      }
       expect(output).toContain("::warning::");
-      expect(output).toContain("npm stage approve");
     }, SLOW_MS);
 
-    it("fails and names the missing secret when there is no token", () => {
-      const { code, output, calls } = runPublish("oidc-fails", "");
+    it("fails and names the missing secret", () => {
+      pack("parser");
+      const { code, output, calls } = runStep("stage", STAGE_STEP, "oidc-fails", "");
       expect(code).toBe(1);
-      expect(calls).toEqual(["publish no-token"]);
+      expect(calls).toEqual([]);
       expect(output).toContain("::error::");
       expect(output).toContain("NPM_TOKEN");
     }, SLOW_MS);
 
-    it("fails when the staged publish fails too", () => {
-      expect(runPublish("stage-fails", "stage-secret").code).not.toBe(0);
+    it("fails when the staged publish fails", () => {
+      pack("parser");
+      expect(runStep("stage", STAGE_STEP, "stage-fails").code).not.toBe(0);
     }, SLOW_MS);
+  });
 
-    it("skips a version that npm already has", () => {
-      const { code, calls } = runPublish("published", "stage-secret");
-      expect(code).toBe(0);
-      expect(calls).toEqual([]);
-    }, SLOW_MS);
-
-    it("gives the token to the publish step only", () => {
+  describe("token isolation", () => {
+    it("reads the secret only in a job of its own, behind the npm-stage environment", () => {
       expect(workflow.match(/secrets\.NPM_TOKEN/g)).toHaveLength(1);
-      expect(workflow.indexOf("secrets.NPM_TOKEN")).toBeGreaterThan(workflow.indexOf(`- name: ${PUBLISH_STEP}`));
+      const stage = job(workflow, "stage");
+      expect(stage).toContain("secrets.NPM_TOKEN");
+      expect(stage).toContain("needs: publish");
+      expect(stage).toContain("environment: npm-stage");
+      // No repository code and no dependencies run next to the token.
+      expect(stage).not.toMatch(/actions\/checkout|npm ci|npm run|npm test/);
+      // The OIDC trust rule names no environment.
+      expect(job(workflow, "publish")).not.toContain("environment:");
+    });
+
+    it("sets --ignore-scripts on every publish command", () => {
+      const commands = workflow.split("\n").filter((line) => /npm (stage )?publish --/.test(line));
+      expect(commands).toHaveLength(2);
+      for (const command of commands) expect(command).toContain("--ignore-scripts");
     });
   });
 });
