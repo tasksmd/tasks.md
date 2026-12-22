@@ -31,7 +31,7 @@ git_root=$(git rev-parse --show-toplevel 2>/dev/null || echo ".")
 cd "$git_root"
 tasks-md lint TASKS.md          # format problems first; fix them before the review
 snapshot=$(mktemp)
-npx @tasks-md/cli list --json > "$snapshot"    # every open task, any backend
+npx -y @tasks-md/cli@0.10.2 list --json > "$snapshot"    # every open task, any backend
 git log --oneline -30
 ```
 

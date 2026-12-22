@@ -127,7 +127,7 @@ cat > TASKS.md <<'EOF'
 
 - [ ] Add new feature
 EOF
-npx -y @tasks-md/cli pick                    # picks the P0 — "Investigate auth bug"
+npx -y @tasks-md/cli@0.10.2 pick                    # picks the P0 — "Investigate auth bug"
 
 # Agent does the work, then removes the completed task block in one commit.
 # Simulating that step by hand here:
@@ -138,7 +138,7 @@ cat > TASKS.md <<'EOF'
 
 - [ ] Add new feature
 EOF
-npx -y @tasks-md/cli pick                    # now picks the P1 — "Add new feature"
+npx -y @tasks-md/cli@0.10.2 pick                    # now picks the P1 — "Add new feature"
 cd .. && rm -rf tmp-tasks-demo
 ```
 

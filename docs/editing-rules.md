@@ -18,7 +18,7 @@ propagation, the Agentfile, and the git-native task queue policy.
   merging pull requests, and pushing remote branches require explicit
   current-session operator approval. One standing exception (owner,
   2026-10-16): an npm release through `gh release create` when every check in
-  [release-and-ci.md § Autonomous release](release-and-ci.md#autonomous-release)
+  [release-and-ci.md § Release](release-and-ci.md#release)
   holds.
 
 ## Canonical Source Boundaries

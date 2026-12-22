@@ -119,7 +119,7 @@ cat > TASKS.md <<'EOF'
 
 - [ ] Fix typo in README
 EOF
-npx -y @tasks-md/cli pick                    # picks the first P1 task
+npx -y @tasks-md/cli@0.10.2 pick                    # picks the first P1 task
 tasks-md lint TASKS.md               # exits 0 — both shapes are valid
 cd .. && rm -rf tmp-tasks-demo
 ```

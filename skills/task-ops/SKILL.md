@@ -63,7 +63,7 @@ gh issue comment <n> --body-file <research.md>
 
 ## 3. git-native and file backends
 
-The `tasks` CLI resolves both backends. On git-native it is the only safe way to write; on the file backend it edits `TASKS.md` for you. Run `npx -y @tasks-md/cli <command>` when `tasks` is not on `PATH`.
+The `tasks` CLI resolves both backends. On git-native it is the only safe way to write; on the file backend it edits `TASKS.md` for you. Run `npx -y @tasks-md/cli@0.10.2 <command>` when `tasks` is not on `PATH`. 0.10.2 is the last version on npm.
 
 | Operation | Command |
 |---|---|

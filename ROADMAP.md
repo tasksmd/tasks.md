@@ -28,7 +28,7 @@ The order is in [VISION.md § What comes first](VISION.md#what-comes-first).
 
 | By | Number | What a visitor can see or run |
 |---|---|---|
-| 2027-01-31 | every `blocks` row of the floor passes | `npx -y @tasks-md/cli --version` prints the version on `main` ([#57](https://github.com/tasksmd/tasks.md/issues/57)) |
+| 2027-01-31 | every `blocks` row of the floor passes | the README's first command installs the skills in an empty folder and shows no retirement notice |
 | 2027-05-31 | first reviewed run: about 20 cases, 3 trials each, one named model | a table of pass shares, with and without the skill, and one command that repeats it ([#86](https://github.com/tasksmd/tasks.md/issues/86)) |
 | 2027-06-30 | at least 90% of runs pass with the skill, 15 points above the first run | the same table, before and after the skill fixes |
 
@@ -53,7 +53,7 @@ The non-goals and kill criteria in [VISION.md](VISION.md) stay as they are.
 
 ## Adoption signals
 
-Adoption is the only metric that matters. Today the spec lands in `~/apps/tooling/agentbrew`, `~/apps/tooling/dotfiles`, some private repos, and any repo any of those agents touch. The npm packages have weekly download counts on the badges in [`README.md`](README.md).
+Adoption is the only metric that matters. Today the spec lands in `~/apps/tooling/agentbrew`, `~/apps/tooling/dotfiles`, some private repos, and any repo any of those agents touch. The npm packages are retired; their download counts are history.
 
 When a new agent vendor ships first-class `/next-task` support, that's a milestone-worthy event — file it under "agent integrations" in [`docs/user-stories/`](docs/user-stories/) and link the upstream PR.
 

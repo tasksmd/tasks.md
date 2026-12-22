@@ -133,11 +133,11 @@ cat > packages/web/TASKS.md <<'EOF'
   - **Tags**: frontend, ux
 EOF
 echo "All tasks across both packages:"
-npx -y @tasks-md/cli list
+npx -y @tasks-md/cli@0.10.2 list
 echo "Backend agent's queue:"
-npx -y @tasks-md/cli list --tag backend
+npx -y @tasks-md/cli@0.10.2 list --tag backend
 echo "Frontend agent's queue:"
-npx -y @tasks-md/cli list --tag frontend
+npx -y @tasks-md/cli@0.10.2 list --tag frontend
 tasks-md lint packages/*/TASKS.md    # validates both files together
 cd .. && rm -rf tmp-tasks-demo
 ```

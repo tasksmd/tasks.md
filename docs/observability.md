@@ -89,9 +89,10 @@ PostHog.
 - **When:** only with a project key. The owner of a machine stores it in
   `TASKS_POSTHOG_KEY` or the macOS Keychain (service `tasks-md`, account
   `posthog_key`). No key: nothing is sent.
-- **Off:** `tasks telemetry off`, or `DO_NOT_TRACK=1`. The first run in a
+- **Off:** `DO_NOT_TRACK=1`. A build from a clone also has `tasks telemetry off`;
+  the npm CLI at 0.10.2 has no `telemetry` command. The first run in a
   terminal says so in one line.
-- **Check:** `tasks telemetry status`; `tasks telemetry send --dry-run` prints
+- **Check** (build from a clone): `tasks telemetry status`; `tasks telemetry send --dry-run` prints
   the exact body with the key hidden.
 - **State:** `telemetry.json` beside the event log (install id, cursor,
   on/off, last send). Delete it to reset.

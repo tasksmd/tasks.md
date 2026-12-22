@@ -8,6 +8,8 @@ allowed-tools: Bash, Read, Write, Edit, MultiEdit, Grep, Glob, LS
 
 If a task ID is supplied, target that exact task; otherwise pick the highest-priority unblocked task from TASKS.md and work on it autonomously. Queue mode loops until the queue is empty or the user stops you; targeted mode stops after that task is shipped or explained.
 
+In this skill, `tasks <command>` means `npx -y @tasks-md/cli@0.10.2 <command>` when `tasks` is not on `PATH`. That npm version gets no more updates. Without Node.js, edit `TASKS.md` by hand.
+
 ## Ship-it mode
 
 At the start of every invocation, check the current conversation for active `/ship-it` mode. If the user invoked `/ship-it` earlier in this session and has not explicitly disabled it, `/next-task` inherits that standing approval for the current repository or approved repo family.

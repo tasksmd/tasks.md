@@ -39,7 +39,7 @@ This folder also holds the website (`index.html`, `template.html`, `style.css`).
 | [`observability.md`](observability.md) | Where are the logs, how do errors map to stories, and how do I check an install's health? | both |
 | [`learnings.md`](learnings.md) | What did we predict for a change, what happened, and what did we learn? | both |
 | [`metrics.md`](metrics.md) | What do we measure, with which goal, pivot, and command? | both |
-| [`release-and-ci.md`](release-and-ci.md) | Which release, CI, npm OIDC, and claim-check traps exist? | agent |
+| [`release-and-ci.md`](release-and-ci.md) | Which release, CI, and claim-check traps exist? | agent |
 | [`security/`](security/) | What is the threat model for git-native claims? | both |
 | [`../packages/cli/README.md`](../packages/cli/README.md) | Which commands does the `tasks` CLI have? | both |
 | [`../native/tasks-md/README.md`](../native/tasks-md/README.md) | Which rules does the linter check? | both |

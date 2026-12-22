@@ -15,7 +15,7 @@ tasks init
 Or run it without installing:
 
 ```bash
-npx -y @tasks-md/cli init
+npx -y @tasks-md/cli@0.10.2 init
 ```
 
 ## Manual Alternative
@@ -178,7 +178,7 @@ Sixty-second walkthrough — scaffolds a fresh queue and validates it against th
 mkdir tmp-tasks-demo && cd tmp-tasks-demo
 git init -q
 touch AGENTS.md                              # so init merges instead of skipping
-npx -y @tasks-md/cli init
+npx -y @tasks-md/cli@0.10.2 init
 cat TASKS.md                                 # shows # Tasks + ## P1 + ## P2
 cat AGENTS.md                                # shows the new ## Task Management section
 tasks-md lint TASKS.md               # exits 0 — file is spec-valid

@@ -138,8 +138,8 @@ cat > TASKS.md <<'EOF'
   - **Acceptance**: TASKS.md contains deduplicated tasks for every actionable
     gap, or the commit explains no gaps were found. No source files changed.
 EOF
-npx -y @tasks-md/cli pick                   # picks "Document the new pagination flag"
-npx -y @tasks-md/cli list --priority P2     # shows BOTH tasks (list does not skip standing loops)
+npx -y @tasks-md/cli@0.10.2 pick                   # picks "Document the new pagination flag"
+npx -y @tasks-md/cli@0.10.2 list --priority P2     # shows BOTH tasks (list does not skip standing loops)
 tasks-md lint TASKS.md              # exits 0 — both task shapes are valid
 cd .. && rm -rf tmp-tasks-demo
 ```
