@@ -19,7 +19,7 @@ Install the skills. Run this in your repo (it needs Node.js):
 npx -y skills add tasksmd/tasks.md --skill '*' -y
 ```
 
-Then tell your agent: `Set up tasks.md in this repo.` The `setup` skill writes `TASKS.md` and the `AGENTS.md` section, then checks them. The command uses the open [`skills`](https://github.com/vercel-labs/skills) installer and covers Claude Code, Codex, Cursor, Gemini CLI, and others. No Node.js? [Copy the folders](#installation).
+Then tell your agent: `Set up tasks.md in this repo.` The `setup` skill writes `TASKS.md` and the `AGENTS.md` section, then checks them. The command uses the open [`skills`](https://github.com/vercel-labs/skills) installer and covers Claude Code, Codex, Cursor, Gemini CLI, and others. `skills` is a Vercel tool that sends usage data; put `DISABLE_TELEMETRY=1` before the command to turn that off. No Node.js? [Copy the folders](#installation).
 
 ## Use cases
 
@@ -91,8 +91,8 @@ xychart-beta
    Without Node.js, copy the folders with git:
 
    ```bash
-   git clone --depth 1 https://github.com/tasksmd/tasks.md /tmp/tasks.md
-   mkdir -p .claude/skills && cp -r /tmp/tasks.md/skills/* .claude/skills/
+   d=$(mktemp -d) && git clone -q --depth 1 https://github.com/tasksmd/tasks.md "$d"
+   mkdir -p .claude/skills && for s in "$d"/skills/*/; do cp -r "${s%/}" .claude/skills/; done
    ```
 
    Use `.agents/skills`, `.cursor/skills`, or `.gemini/skills` for other agents.
@@ -304,11 +304,11 @@ See the [full specification](spec.md) for all rules and edge cases.
 |---|---|---|
 | **File** (`tasks-md`, default) | spec-compatible, offline, **human-editable** `TASKS.md`, best-effort claims | solo or offline — the zero-setup default |
 | **Git-native** (recommended for shared repos) | spec-compatible, **collision-free** claims via git ref compare-and-swap; `TASKS.md` becomes a generated snapshot | **more than one writer**: a multi-contributor project, or a fleet of machines each running parallel agents on one queue ([Fleet coordination](spec.md#fleet-coordination)). Run `tasks fleet init` |
-| **GitHub Issues** | spec-compatible, infra-required (a tracker); the template is the issue body, priority is a `priority/P*` label | a team already living in GitHub Issues, or parallel agents that keep conflicting on one file. Move a queue with `tasks migrate --to github-issues` |
+| **GitHub Issues** | spec-compatible, infra-required (a tracker); the template is the issue body, priority is a `priority/P*` label | a team already living in GitHub Issues, or parallel agents that keep conflicting on one file. To move a queue, your agent files each task with `gh issue create` |
 | **Jira** | template mapping and declaration only (no live client yet); `tasks sync jira` reads tickets | a team whose work lives in Jira |
 | **Atomic queue / MCP broker** | server-backed | only where that infra already exists |
 
-"Collision-free" means no two agents ever hold the same task at once — not a globally reproducible race winner; only the *fold of the log* is reproducible. Move an existing file queue to git-native with the **`/migrate` command** (or `tasks migrate --apply` then `tasks fleet init`) — it imports your current `TASKS.md` into the log first, so no task is lost. The portable layer is the spec; the coordination is borrowed. **This repo keeps its own tasks in GitHub issues** (`task_backend: github-issues`): parallel agent sessions conflicted on one file, so the owner moved the queue with `tasks migrate --to github-issues`.
+"Collision-free" means no two agents ever hold the same task at once — not a globally reproducible race winner; only the *fold of the log* is reproducible. Move an existing file queue to git-native with the **`/migrate` command** (or `tasks migrate --apply` then `tasks fleet init`) — it imports your current `TASKS.md` into the log first, so no task is lost. The portable layer is the spec; the coordination is borrowed. **This repo keeps its own tasks in GitHub issues** (`task_backend: github-issues`): parallel agent sessions conflicted on one file, so the owner moved the queue to issues.
 
 **Writing your own backend?** Any backend works behind the same surface if it passes the capability-scoped [`@tasks-md/conformance`](packages/conformance/) suite — implement a `ConformanceTarget`, run it, and publish the JSON report. tasks.md is not a backend registry; you self-certify which compatibility classes (file / operation / collision-free) you support.
 
@@ -597,7 +597,7 @@ A release is a GitHub release with notes. Nothing goes to npm. See [docs/release
 
 ## Contributing
 
-We track work in our own [TASKS.md](TASKS.md). Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md):
+We track work in [GitHub issues](https://github.com/tasksmd/tasks.md/issues?q=is%3Aissue+label%3Atasks.md). Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md):
 
 - Improve the [specification](spec.md)
 - Add [examples](examples/) for your stack

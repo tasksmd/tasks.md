@@ -1,6 +1,8 @@
 # Human-blocked action: Restore npm publishing for tasks.md packages
 
-**Status**: pending
+**Status**: obsolete (2026-12-22). Do not do any step on this page. The npm
+packages are retired, and `publish.yml` is deleted. Nothing goes to npm.
+The text below is history only.
 **Filed**: 2026-06-02
 **Agent**: Devin
 **TASKS.md entry**: npm-release-publishing-blocker

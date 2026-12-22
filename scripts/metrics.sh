@@ -85,10 +85,10 @@ fi
 
 row metric value goal pivot
 row adoption "$adoption" ">=1000 by 2027-06-30" "<450 on 2027-03-31"
-row npm_cli_weekly "$(downloads @tasks-md/cli)" ">=200 by 2027-06-30" "<50 on 2027-03-31"
-row npm_lint_weekly "$(downloads @tasks-md/lint)" "historical only" "none (migrated to native lint)"
-row npm_parser_weekly "$(downloads @tasks-md/parser)" ">=979 (no drop)" "<500 for 4 weeks"
-row npm_mcp_weekly "$(downloads tasks-mcp)" ">=50 by 2027-06-30" "<10 on 2027-03-31"
+row npm_cli_weekly "$(downloads @tasks-md/cli)" "history only" "none (npm retired)"
+row npm_lint_weekly "$(downloads @tasks-md/lint)" "history only" "none (npm retired)"
+row npm_parser_weekly "$(downloads @tasks-md/parser)" "history only" "none (npm retired)"
+row npm_mcp_weekly "$(downloads tasks-mcp)" "history only" "none (npm retired)"
 row gate_ms "$gate_ms" "<=120000 full" ">180000 full"
 row cached_gate_ms "$cached_gate_ms" "<=15000 all cached" ">30000 all cached"
 row lint_false_positives "$(labelled_issues lint-false-positive)" "0 per 90 days" ">=3 per 90 days"
