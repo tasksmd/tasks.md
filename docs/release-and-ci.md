@@ -18,6 +18,14 @@ edges that cost real debugging time — captured here so they don't recur:
   publish `PUT` 404s (`npm error 404 Not Found - PUT .../@tasks-md%2fparser`), as
   the v0.10.3 run did on 2026-10-01 after the repo was recreated. The owner sets
   both once with `scripts/setup-npm-trusted-publishing.sh` (see below).
+- **OIDC publish fails for this repository today.** GitHub gives repositories
+  created after 2026-07-15 an immutable OIDC subject
+  (`repo:owner@<id>/name@<id>:…`), and npm answers the token exchange with
+  `404 package not found` ([npm/cli#9969](https://github.com/npm/cli/issues/9969)).
+  The trust rules are correct; do not recreate them. See
+  [§ Staged publish fallback](#staged-publish-fallback).
+- **A re-run uses the workflow file of the release tag.** A fix in
+  `publish.yml` reaches npm only through a new release tag.
 - **`publish.yml` never pushes to `main`.** The `main` rulesets (no
   non-fast-forward, required `claim-check`) reject a push from the release job.
   Bump versions in a PR with `bash scripts/sync-versions.sh <version>` before you
@@ -77,8 +85,9 @@ Never add a paid runner.
   `permissions: contents: read`. Only `tasks-snapshot.yml` (pushes the
   snapshot branch) and `publish.yml` (`id-token: write` for npm OIDC) ask for
   more.
-- **No secrets.** No workflow reads a repository secret. Never use
-  `pull_request_target`.
+- **One secret.** Only the publish step of `publish.yml` reads a repository
+  secret, `NPM_TOKEN` ([§ Staged publish fallback](#staged-publish-fallback)).
+  Never add another, and never use `pull_request_target`.
 - **Checkout keeps no credentials** (`persist-credentials: false`), except in
   `tasks-snapshot.yml`, which must push.
 - **Superseded runs stop.** `ci.yml` cancels an older run of the same pull
@@ -138,11 +147,34 @@ for p in @tasks-md/parser @tasks-md/cli; do npm view "$p" version; done
 ```
 
 The release event runs `publish.yml`, which publishes through Trusted
-Publishing (OIDC) with provenance. Every `npm view` must print `<version>`.
+Publishing (OIDC) with provenance. Every `npm view` must print `<version>`,
+except after a staged publish, which waits for the maintainer.
+
+### Staged publish fallback
+
+When `npm publish` fails, `publish.yml` runs `npm stage publish` with the
+`NPM_TOKEN` secret. The run passes with a warning, and nothing is public yet.
+An agent stops there and asks the maintainer to approve with 2FA, parser first:
+
+```bash
+npm stage list @tasks-md/parser    # prints the stage id
+npm stage approve <stage-id>
+npm stage list @tasks-md/cli
+npm stage approve <stage-id>
+```
+
+- The token is a granular token with **Read and write (stage only)** access to
+  `@tasks-md/parser` and `@tasks-md/cli`, and an expiry date. It cannot make a
+  version public by itself. Only the maintainer creates and stores it.
+- Without the secret, the step fails with a message that names it.
+- A second run for a version that is already staged fails. Approve or reject
+  the staged version first.
+- Remove the fallback and the secret when npm/cli#9969 is fixed.
 
 ### Never
 
-- Never use an npm token, and never publish from a laptop (`npm publish`
+- Never use an npm token outside the staged publish step, never give an agent
+  the token, and never publish from a laptop (`npm publish`
   stays human-only outside `publish.yml`).
 - Never re-run a failed publish blindly. Read the run log first. A 404 on
   `PUT` means npm did not accept the OIDC login. `npm publish` hides the

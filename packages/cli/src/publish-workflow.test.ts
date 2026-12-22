@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,23 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..")
 const workflow = readFileSync(join(repoRoot, ".github", "workflows", "publish.yml"), "utf-8");
 const CHECK_STEP = "Check package versions match the tag";
 const PACKAGES = ["parser", "cli"];
+const PUBLISH_STEP = "Publish packages to npm (Trusted Publishing + provenance)";
+
+// npm refuses the OIDC login for this repo (npm/cli#9969), so the step falls
+// back to a staged publish. The fake npm logs each write call with its token.
+const FAKE_NPM = `#!/bin/sh
+case "$1" in
+  view) [ "$FAKE_NPM_MODE" = "published" ] && exit 0; exit 1 ;;
+  publish)
+    echo "publish \${NODE_AUTH_TOKEN:-no-token}" >> "$FAKE_NPM_LOG"
+    [ "$FAKE_NPM_MODE" = "oidc-ok" ] && exit 0
+    echo "npm error code E404" >&2; exit 1 ;;
+  stage)
+    echo "stage-$2 \${NODE_AUTH_TOKEN:-no-token}" >> "$FAKE_NPM_LOG"
+    [ "$FAKE_NPM_MODE" = "stage-fails" ] && exit 1
+    exit 0 ;;
+esac
+`;
 
 // Return the `run: |` block of the named step, de-indented.
 function stepRun(yaml: string, name: string): string {
@@ -107,5 +124,85 @@ describe("publish workflow", () => {
       expect(result.output).toContain("::error::");
       expect(result.output).toContain("bash scripts/sync-versions.sh 1.2.4");
     }, SLOW_MS);
+  });
+
+  describe("publish step", () => {
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), "tasksmd-publish-step-"));
+      mkdirSync(join(dir, "bin"));
+      writeFileSync(join(dir, "bin", "npm"), FAKE_NPM);
+      chmodSync(join(dir, "bin", "npm"), 0o755);
+    });
+    afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+    function runPublish(mode: string, token: string): { code: number; output: string; calls: string[] } {
+      const log = join(dir, "npm.log");
+      writeFileSync(log, "");
+      const result = spawnSync(
+        "bash",
+        ["--noprofile", "--norc", "-eo", "pipefail", "-c", stepRun(workflow, PUBLISH_STEP)],
+        {
+          cwd: repoRoot,
+          env: {
+            ...process.env,
+            BASH_ENV: "",
+            PATH: `${join(dir, "bin")}:${process.env.PATH}`,
+            FAKE_NPM_MODE: mode,
+            FAKE_NPM_LOG: log,
+            NODE_AUTH_TOKEN: "",
+            NPM_TOKEN: token,
+            GITHUB_STEP_SUMMARY: join(dir, "summary.md"),
+          },
+          encoding: "utf-8",
+        },
+      );
+      return {
+        code: result.status ?? 1,
+        output: `${result.stdout}${result.stderr}`,
+        calls: readFileSync(log, "utf-8").split("\n").filter(Boolean),
+      };
+    }
+
+    it("publishes through OIDC and leaves the token unused", () => {
+      const { code, calls } = runPublish("oidc-ok", "stage-secret");
+      expect(code).toBe(0);
+      expect(calls).toEqual(["publish no-token", "publish no-token"]);
+    }, SLOW_MS);
+
+    it("stages each package with the token when the OIDC publish fails", () => {
+      const { code, output, calls } = runPublish("oidc-fails", "stage-secret");
+      expect(code).toBe(0);
+      expect(calls).toEqual([
+        "publish no-token",
+        "stage-publish stage-secret",
+        "publish no-token",
+        "stage-publish stage-secret",
+      ]);
+      expect(output).toContain("::warning::");
+      expect(output).toContain("npm stage approve");
+    }, SLOW_MS);
+
+    it("fails and names the missing secret when there is no token", () => {
+      const { code, output, calls } = runPublish("oidc-fails", "");
+      expect(code).toBe(1);
+      expect(calls).toEqual(["publish no-token"]);
+      expect(output).toContain("::error::");
+      expect(output).toContain("NPM_TOKEN");
+    }, SLOW_MS);
+
+    it("fails when the staged publish fails too", () => {
+      expect(runPublish("stage-fails", "stage-secret").code).not.toBe(0);
+    }, SLOW_MS);
+
+    it("skips a version that npm already has", () => {
+      const { code, calls } = runPublish("published", "stage-secret");
+      expect(code).toBe(0);
+      expect(calls).toEqual([]);
+    }, SLOW_MS);
+
+    it("gives the token to the publish step only", () => {
+      expect(workflow.match(/secrets\.NPM_TOKEN/g)).toHaveLength(1);
+      expect(workflow.indexOf("secrets.NPM_TOKEN")).toBeGreaterThan(workflow.indexOf(`- name: ${PUBLISH_STEP}`));
+    });
   });
 });

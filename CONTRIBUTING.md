@@ -134,7 +134,7 @@ For each package under `packages/`, on npmjs.com:
    - **Environment**: *(leave blank — the workflow runs on the `release` event, not in a named environment)*
 4. Save.
 
-Once configured, the publish workflow needs no secrets to publish that package. To rotate or revoke, edit the Trusted Publisher rule on npmjs.com — no GitHub repo changes required.
+Once configured, the publish workflow needs no secrets to publish that package. While npm refuses this repository's OIDC login, the workflow [stages the release instead](docs/release-and-ci.md#staged-publish-fallback), and a maintainer approves it. To rotate or revoke, edit the Trusted Publisher rule on npmjs.com — no GitHub repo changes required.
 
 ## License and attribution
 

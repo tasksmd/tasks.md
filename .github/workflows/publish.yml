@@ -6,6 +6,12 @@ on:
   # Manual run: checks the npm OIDC login only. It publishes nothing.
   workflow_dispatch:
 
+# npm currently refuses the OIDC login for this repository: it cannot match
+# GitHub's immutable subject claims (https://github.com/npm/cli/issues/9969).
+# Until that is fixed, a failed publish falls back to `npm stage publish` with
+# the NPM_TOKEN secret, a stage-only token. Nothing is public until a
+# maintainer approves the staged version with 2FA. See docs/release-and-ci.md.
+#
 # Trusted Publishing (npm OIDC, August 2025+):
 # - No NPM_TOKEN secret required — npm verifies the GitHub Actions OIDC
 #   token against the Trusted Publisher rule configured per-package on
@@ -87,6 +93,8 @@ jobs:
         run: npm test
 
       - name: Publish packages to npm (Trusted Publishing + provenance)
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           PACKAGES=(parser cli)
           for pkg in "${PACKAGES[@]}"; do
@@ -96,8 +104,15 @@ jobs:
 
             if npm view "$name@$version" >/dev/null 2>&1; then
               echo "⏭  $name@$version already published, skipping"
-            else
-              (cd "$dir" && npm publish --access=public --provenance)
+            elif (cd "$dir" && npm publish --access=public --provenance); then
               echo "✓  Published $name@$version (with provenance attestation)"
+            elif [ -n "${NPM_TOKEN:-}" ]; then
+              (cd "$dir" && NODE_AUTH_TOKEN="$NPM_TOKEN" npm stage publish --access=public --provenance)
+              message="$name@$version is staged, not public. A maintainer must approve it with 2FA: npm stage list $name, then npm stage approve <stage-id>"
+              echo "::warning::$message"
+              echo "- $message" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::npm publish failed and the NPM_TOKEN secret is not set, so $name@$version cannot be staged. See docs/release-and-ci.md."
+              exit 1
             fi
           done
