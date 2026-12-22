@@ -22,14 +22,34 @@ This file is the root-level milestone summary that the `load-project-context` ru
 | **Dogfood git-native (G8)** — canonical repo converted to git-native (`TASKS.md` is now a generated snapshot) + one-shot `/migrate` command shipped | ✅ Shipped | [`.tasksmd.json`](.tasksmd.json), [`skills/migrate/SKILL.md`](skills/migrate/SKILL.md), [`VISION.md` G8](VISION.md) |
 | **Site / docs hub** — public website at tasksmd.github.io | ✅ Live | [tasksmd.github.io/tasks.md](https://tasksmd.github.io/tasks.md/) |
 
-## Active focus
+## Road to June 2027
 
-The git-native fleet backend (G7) and workspace mode are **shipped**: collision-free CAS claims, leases + heartbeats + steal + crash-recovery fencing, log compaction, the path-scoped claim gate, and backend-aware multi-repo aggregation, all proven by the 11-property `@tasks-md/conformance` suite. The current operating mode is **dogfooding** (VISION.md G8): converting the canonical repo to git-native and shipping the one-shot consumer migration path. The portable spec layer stays the product (G1/G6); the coordination is delegated to a **backend** (G5). New work is curated tech-lead-style (see the policy comment at the top of [`TASKS.md`](TASKS.md)) and stays scoped to the `tasks.md` repo.
+The order is in [VISION.md § What comes first](VISION.md#what-comes-first).
 
-The active capability track:
-1. **Dogfood git-native (G8)** — convert this repo's own queue to the git-native backend (`tasks migrate` + `tasks fleet init`) so `TASKS.md` becomes a generated snapshot and claims go through the `tasks-claims` ref. Removes file-backend-only assumptions from the repo's own docs/CI. ([details in TASKS.md](TASKS.md))
-2. **Consumer migration command** — a one-shot, in-repo `/migrate` command (canonical source → per-agent variants, like `/next-task`) that walks any existing file-backend repo through the flip and verifies it. The same path that converts this repo. ([details in TASKS.md](TASKS.md))
-3. **Per-package release automation** — Trusted Publishing (OIDC) is wired up via `.github/workflows/`; per-package release notes generation is next (blocked on npm maintainer auth — see [`TASKS.md`](TASKS.md)).
+| By | Number | What a visitor can see or run |
+|---|---|---|
+| 2027-01-31 | every `blocks` row of the floor passes | `npx -y @tasks-md/cli --version` prints the version on `main` ([#57](https://github.com/tasksmd/tasks.md/issues/57)) |
+| 2027-05-31 | first reviewed run: about 20 cases, 3 trials each, one named model | a table of pass shares, with and without the skill, and one command that repeats it ([#86](https://github.com/tasksmd/tasks.md/issues/86)) |
+| 2027-06-30 | at least 90% of runs pass with the skill, 15 points above the first run | the same table, before and after the skill fixes |
+
+The test waits for the skill eval runner in
+[agentbrew](https://github.com/fyodoriv/agentbrew). If that runner is not ready
+by 2027-03-31, the maintainer decides between a later date and a small runner here.
+
+## What stops
+
+Until the track has its result, this work serves neither the floor nor the track.
+It stays in the queue at P3:
+
+- new fleet commands: rebase, orphan closing, stale sweep
+  ([#60](https://github.com/tasksmd/tasks.md/issues/60)–[#62](https://github.com/tasksmd/tasks.md/issues/62));
+- research on other task lists ([#63](https://github.com/tasksmd/tasks.md/issues/63));
+- a custom domain and maintainer programs ([#65](https://github.com/tasksmd/tasks.md/issues/65), [#66](https://github.com/tasksmd/tasks.md/issues/66));
+- local metrics for stories that no one is waiting on ([#78](https://github.com/tasksmd/tasks.md/issues/78)).
+
+Adoption outreach ([#64](https://github.com/tasksmd/tasks.md/issues/64)) stays at P2, because it answers the 2027-10-16 kill rule that an agent outside this repo reads `TASKS.md`.
+
+The non-goals and kill criteria in [VISION.md](VISION.md) stay as they are.
 
 ## Adoption signals
 

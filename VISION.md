@@ -1,7 +1,7 @@
 ---
 schema: vision-v1
-version: 5
-last_reviewed: 2026-12-03
+version: 6
+last_reviewed: 2026-12-22
 goals:
   - id: G1
     name: Spec first, packages second
@@ -137,9 +137,43 @@ AGENTS.md sets the rules of the repo; TASKS.md lists the work; per-agent files (
 - **Done means gone.** Completed tasks are removed, not checked off — history lives in git. Removal forces decisions; checkboxes accumulate noise.
 - **No lock-in.** Same file for every agent, same surface for every backend. Switching either takes no migration.
 
+## What comes first
+
+People can only trust AI output that is measured. The floor comes first, then
+the AI quality track, then every other improvement.
+
+### The floor
+
+| Must hold | Kind | Check | State on 2026-12-22 |
+|---|---|---|---|
+| npm gives users the version on `main` | blocks | `npm view @tasks-md/cli version` matches `packages/cli/package.json` | fails: 0.10.2, not 0.11.0 ([#57](https://github.com/tasksmd/tasks.md/issues/57)) |
+| The default branch is green | blocks | `gh run list --branch main --workflow CI -L 1` | passes |
+| History is safe and logs hold no task text | blocks | `gh api repos/tasksmd/tasks.md/rulesets --jq length` prints 3; the telemetry tests pass | passes |
+| No user-reported bug is open | blocks | `gh issue list --search label:bug,lint-false-positive,sync` prints nothing | passes |
+| `/next-task` follows the declared backend from its first step | watched | `grep -c 'cat "$git_root/TASKS.md"' skills/next-task/SKILL.md` prints 0 | fails: 1 ([#72](https://github.com/tasksmd/tasks.md/issues/72)) |
+
+The track waits only for the rows marked `blocks`; a `watched` row goes first in
+the queue but blocks nothing.
+
+### The AI quality track
+
+No study we know of shows that this format helps agents. The track answers the
+first part of that question: do agents that use the skills take the right task
+and do only allowed actions? Whether they also finish more work stays open.
+
+- **Number:** share of runs that pass, graded by code, with the skill and without it.
+- **Baseline:** not measured.
+- **Target:** at least 90% with the skill, and 15 points above the first run, by 2027-06-30.
+- **Stop:** if the first run is already 90% or more, keep the cases as a
+  regression check and add none. If two rounds of skill fixes gain under
+  5 points, stop tuning and publish the result.
+
+A person decides what counts as a pass. An agent's label is never shown as a
+person's. Task: [#86](https://github.com/tasksmd/tasks.md/issues/86).
+
 ## How we measure success
 
-Adoption is the one metric that counts, not any package's feature list. We
+Adoption is the outcome metric that counts, not any package's feature list. We
 measure it as the number of `TASKS.md` files with a `## P0` section that
 GitHub code search finds. Ready-made `/next-task` skills ship today for
 Claude Code, Codex, Cursor, and Gemini CLI (`npx tasks install`).

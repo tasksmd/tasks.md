@@ -29,6 +29,7 @@ never picked after seeing the result (see the pre-registration rule in
 | `us04_pick_failures` (US04): share of non-`cli` US04 pick events that fail (no writer since `tasks-mcp` left; reads `(stub)`) | 0% | ≥ 5%: fix pick before new features | `jq -s '[.[] \| select(.component != "cli" and .story == "US04")] \| {calls: length, failed: (map(select(.ok \| not)) \| length)}' ~/.local/state/tasks-md/events.jsonl`, or `bash scripts/metrics.sh` | (stub) |
 | `us05_workspace_failures` (US05): share of non-`cli` US05 workspace-pick events that fail (no writer since `tasks-mcp` left; reads `(stub)`) | 0% | ≥ 5% | `jq -s '[.[] \| select(.component != "cli" and .story == "US05")] \| {calls: length, failed: (map(select(.ok \| not)) \| length)}' ~/.local/state/tasks-md/events.jsonl`, or `bash scripts/metrics.sh` | (stub) |
 | `us07_list_failures` (US07): share of non-`cli` US07 list events that fail (no writer since `tasks-mcp` left; reads `(stub)`) | 0% | ≥ 5% | `jq -s '[.[] \| select(.component != "cli" and .story == "US07")] \| {calls: length, failed: (map(select(.ok \| not)) \| length)}' ~/.local/state/tasks-md/events.jsonl`, or `bash scripts/metrics.sh` | (stub) |
+| `skill_run_pass_share`: skill test runs where the agent takes the right task and does only allowed actions ([VISION.md](../VISION.md#the-ai-quality-track)) | ≥ 90% by 2027-06-30, and 15 points above the first run | two rounds of skill fixes gain < 5 points: stop tuning and publish | none yet; the runner is task [#86](https://github.com/tasksmd/tasks.md/issues/86) | not measured yet |
 
 ## Notes
 
