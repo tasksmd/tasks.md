@@ -86,6 +86,24 @@ Install [tasks-md](../../native/tasks-md/) on PATH for `tasks watch`, `tasks ins
 
 Watch runs `tasks-md lint` on each changed file. If `--fix` cannot write a file, watch reports the error and retries on the next save. If lint exits without a summary, watch suggests checking the installed version and file path. Run `tasks-md lint TASKS.md packages/` for cross-file validation.
 
+## Read migration guard input once
+
+`tasks migrate --to github-issues` runs the guard once per candidate issue.
+It sends the title, a blank line and the body to the command on stdin.
+A nonzero exit skips that issue. If a search reads to the end of stdin,
+a second command cannot read the title. Save the input before either check.
+
+This dry run skips issues that mention "crash rate" or have the exact title
+"Already filed". Remove the example conditions or adapt them before applying.
+
+```sh
+tasks migrate --to github-issues --guard '
+  issue=$(cat) || exit 1
+  ! printf "%s\n" "$issue" | grep -q "crash rate" &&
+  test "$(printf "%s\n" "$issue" | head -n 1)" != "Already filed"
+'
+```
+
 ## See also
 
 - [Specification](../../spec.md) — the canonical TASKS.md format
