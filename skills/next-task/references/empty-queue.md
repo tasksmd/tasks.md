@@ -4,22 +4,10 @@ When the current repo's queue is truly empty (no unclaimed, unblocked tasks):
 
 1. **Scan for work across repos:**
 
-```bash
-# Find all TASKS.md files in ~/apps/
-for repo in ~/apps/*/; do
-  tasks_file="$repo/TASKS.md"
-  [ -f "$tasks_file" ] || continue
-  # Count unclaimed, unblocked tasks per priority (P0 first)
-  p0=$(grep -c '^\- \[ \]' "$tasks_file" 2>/dev/null | head -1)
-  blocked_by=$(grep -c '\*\*Blocked by\*\*:' "$tasks_file" 2>/dev/null | head -1)
-  blocked=$(grep -c '\*\*Blocked\*\*:' "$tasks_file" 2>/dev/null | head -1)
-  actionable=$((p0 - blocked_by - blocked))
-  [ "$actionable" -gt 0 ] && echo "$repo $actionable"
-done
-```
+   For each candidate repository under `~/apps/*`, resolve its backend and repeat the [context snapshot](../SKILL.md#context-snapshot). Count only unblocked, unclaimed tasks by priority. Report inaccessible queues separately.
 
 2. **Pick the repo with the highest-priority work** (most P0 > most P1 > most total).
-   Read each candidate's TASKS.md to verify tasks are truly actionable (not just recurring/watch tasks).
+   Check each candidate's queue to verify tasks are truly actionable (not just recurring/watch tasks).
 
 3. **Switch without asking:**
    ```
@@ -31,7 +19,7 @@ done
 
 ### Audit cascade {#audit-cascade}
 
-Run these tiers **in order** on the current repo. Stop as soon as any tier produces actionable findings — write them as tasks to TASKS.md and implement the highest-priority one immediately.
+Run these tiers **in order** on the current repo. Stop as soon as any tier produces actionable findings — write them as tasks through the selected backend and implement the highest-priority one immediately.
 
 **The audit is re-runnable.** Every time you reach this point (queue empty, all repos checked), run the full cascade from Tier 1. Code changes between sessions may introduce new findings. Never treat a previous audit as "permanently done."
 
@@ -65,7 +53,7 @@ Run these tiers **in order** on the current repo. Stop as soon as any tier produ
 - Onboarding friction: can a new contributor clone → run in < 5 minutes?
 - Example accuracy: do code examples in docs actually work when copy-pasted?
 
-**After each tier:** if you found issues, write tasks to TASKS.md (with ID, Tags, Details, Files, Acceptance) and start working on the highest-priority one. Do not continue to the next tier — fixing a real issue is more valuable than completing the audit.
+**After each tier:** if you found issues, write tasks through the selected backend (with ID, Tags, Details, Files, Acceptance) and start working on the highest-priority one. Do not continue to the next tier — fixing a real issue is more valuable than completing the audit.
 
 ### Terminal state {#terminal-state}
 
