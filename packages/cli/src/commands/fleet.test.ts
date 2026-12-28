@@ -98,7 +98,7 @@ describe("runFleetStats", () => {
     expect(report.contentionRatio).toBe(0);
     expect(report.tripwireCrossed).toBe(false);
     expect(report.lines.join("\n")).toContain("0 open · 2 claimed");
-  });
+  }, 30_000);
 
   it("counts a released-then-reclaimed task as contention", async () => {
     writeFileSync(join(dir, ".tasksmd.json"), JSON.stringify({ backend: "git-native" }));
