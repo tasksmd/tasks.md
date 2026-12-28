@@ -23,7 +23,7 @@
   ],
   "scripts": {
     "copy-skills": "rm -rf skills && cp -r ../../skills skills",
-    "build": "tsc && npm run copy-skills",
+    "build": "tsc && tsc -p tsconfig.test.json && npm run copy-skills",
     "test": "cargo build --locked --manifest-path ../../native/tasks-md/Cargo.toml && PATH=\"$PWD/../../native/tasks-md/target/debug:$PATH\" vitest run --exclude dist",
     "test:watch": "vitest",
     "prepublishOnly": "npm run build && npm test"
