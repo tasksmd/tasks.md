@@ -214,3 +214,27 @@ fn optional_task_rules_are_independent() {
     .status
     .success());
 }
+
+#[test]
+fn task_context_reports_only_incomplete_open_tasks() {
+    let path = write_body(
+        "context.md",
+        "# Tasks\n## P1\n- [ ] First\n  - **Why**: Avoid delays\n  - **What**: Cache results\n  - **Start here**: cache.rs\n  - **Ambition**: Instant search\n- [ ] Second\n  - **why**: Reduce cost\n  - **What**:   \n    - **Ambition**: Nested\n## P2\n- [ ] Last\n",
+    );
+    let file = path.to_str().unwrap();
+    assert!(run(&["lint", file], None).status.success());
+    let out = run(&["lint", "--require-fields", file], None);
+    assert_eq!(out.status.code(), Some(1));
+    let errors = stderr(&out);
+    assert_eq!(errors.lines().count(), 2, "{errors}");
+    assert!(errors.contains("context.md:8: missing fields: What, Start here, Ambition"));
+    assert!(errors.contains("context.md:13: missing fields: Why, What, Start here, Ambition"));
+}
+
+#[test]
+fn task_context_keeps_default_examples_output() {
+    let out = run(&["lint", "../../examples/"], None);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert_eq!(out.stdout, b"\nChecked 10 file(s), found 0 error(s)\n");
+    assert!(out.stderr.is_empty());
+}

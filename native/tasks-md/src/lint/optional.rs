@@ -2,9 +2,42 @@ use super::Report;
 use std::path::Path;
 
 pub(super) struct Options {
+    pub require_fields: bool,
     pub touches: bool,
     pub citations: bool,
     pub ui_priority: bool,
+}
+
+#[derive(Default)]
+pub(super) struct RequiredFields {
+    line: usize,
+    missing: Vec<&'static str>,
+}
+
+impl RequiredFields {
+    pub fn start(&mut self, line: usize) {
+        self.line = line;
+        self.missing
+            .extend(["Why", "What", "Start here", "Ambition"]);
+    }
+
+    pub fn record(&mut self, label: &str, value: &str) {
+        if !value.trim().is_empty() {
+            self.missing
+                .retain(|name| !name.eq_ignore_ascii_case(label));
+        }
+    }
+
+    pub fn finish(&mut self, report: &mut Report, file: &str) {
+        if !self.missing.is_empty() {
+            report.error(
+                file,
+                self.line,
+                format!("missing fields: {}", self.missing.join(", ")),
+            );
+            self.missing.clear();
+        }
+    }
 }
 
 fn relative_glob(item: &str) -> bool {

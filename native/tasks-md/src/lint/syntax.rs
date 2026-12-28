@@ -72,9 +72,18 @@ impl Report {
         let mut last = -1;
         let mut in_task = false;
         let mut comment = false;
+        let mut required = super::optional::RequiredFields::default();
         let mut fields = HashMap::new();
         while let Some((i, line)) = lines.next() {
             let n = i + 1;
+            if options.require_fields {
+                if task(line) {
+                    required.finish(self, file);
+                    required.start(n);
+                } else if line.starts_with("## ") || re!(r"^-\s+\[x\]\s").is_match(line) {
+                    required.finish(self, file);
+                }
+            }
             self.directives(file, n, line, &mut comment);
             let mut error = |msg: &str| self.error(file, n, msg);
             let mut normalized = std::borrow::Cow::Borrowed(line);
@@ -133,9 +142,11 @@ impl Report {
                     if !in_task {
                         error("orphaned metadata (no parent task); nest under a '- [ ]' task line or remove the line");
                     } else if m[1].len() <= 3 {
-                        if let Some(msg) =
-                            options.field(label, &normalized[m.get(0).unwrap().end()..], last)
-                        {
+                        let value = &normalized[m.get(0).unwrap().end()..];
+                        if options.require_fields {
+                            required.record(label, value);
+                        }
+                        if let Some(msg) = options.field(label, value, last) {
                             error(msg);
                         }
                         let first = fields.entry(label.to_owned()).or_insert(n);
@@ -153,6 +164,7 @@ impl Report {
                 output.push(kept.to_owned());
             }
         }
+        required.finish(self, file);
         if comment {
             self.error(file, text.split('\n').count(), "unclosed HTML comment; close it with '-->' on the line that ends the comment block");
         }

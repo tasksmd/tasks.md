@@ -47,6 +47,10 @@ direct Markdown files and nested `TASKS.md` files.
 `--fix` removes completed tasks, adds missing field dashes and collapses blank lines.
 Choose any combination of these optional checks. Each reports errors on the offending line.
 
+- `--require-fields` lists missing **Why**, **What**, **Start here** and
+  **Ambition** on each open task’s checkbox line. Labels ignore case. Give
+  each field a nonblank value on its first line. No ID is needed. Combine
+  with `--require-prereg` to check pre-registration on ID blocks too.
 - `--check-touches` checks each **Touches** field for a comma-separated list of
   repo-relative paths or globs, such as `` `src/**`, docs/*.md ``. Use forward slashes.
   Empty items, whitespace inside paths, absolute paths and parent steps fail.

@@ -8,6 +8,10 @@
 ## P0
 
 - [ ] Fix `--output` flag silently ignoring invalid paths
+  - **Why**: Scripts treat missing output as a successful export
+  - **What**: Reject an invalid destination before writing
+  - **Start here**: `src/cli/flags.ts`
+  - **Ambition**: Make all output failures visible to scripts
   - **Details**: When `--output /nonexistent/dir/file.json` is passed, the tool exits 0 with no output. Should validate the directory exists and exit 1 with a clear error.
   - **Files**: `src/cli/flags.ts`, `src/output/writer.ts`
   - **Acceptance**: Invalid paths produce exit code 1 and stderr message
