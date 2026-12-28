@@ -2,7 +2,7 @@
 
 - **Status**: accepted
 - **Date**: 2026-06-02 (recorded 2026-10-16)
-- **Sources**: [VISION.md](../../VISION.md) G8; [docs/plans/dogfood-git-native-migration.md](../plans/dogfood-git-native-migration.md); [docs/editing-rules.md § Task Queue Policy](../editing-rules.md#task-queue-policy)
+- **Sources**: [VISION.md](../../VISION.md) G8; [Original migration plan](https://github.com/tasksmd/tasks.md/blob/4d1a78ecdc7598e4f031cdfdbc0660913a35cbc8/docs/plans/dogfood-git-native-migration.md); [docs/editing-rules.md § Task Queue Policy](../editing-rules.md#task-queue-policy)
 
 ## Context
 
