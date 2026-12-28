@@ -38,12 +38,27 @@ without regard to case.
 ```bash
 tasks-md lint TASKS.md packages/
 tasks-md lint --fix TASKS.md
+tasks-md lint --check-touches --check-citations --check-ui-priority TASKS.md
 tasks-md lint --require-prereg --prereg-allowlist=legacy.txt TASKS.md
 ```
 
 Pass files together to check IDs and blockers across queues. A directory includes
 direct Markdown files and nested `TASKS.md` files.
 `--fix` removes completed tasks, adds missing field dashes and collapses blank lines.
+Choose any combination of these optional checks. Each reports errors on the offending line.
+
+- `--check-touches` checks each **Touches** field for a comma-separated list of
+  repo-relative paths or globs, such as `` `src/**`, docs/*.md ``. Use forward slashes.
+  Empty items, whitespace inside paths, absolute paths and parent steps fail.
+  The check does not expand globs or require the files to exist.
+- `--check-citations` checks local Markdown links in task titles and indented
+  task lines relative to the queue file. It ignores fragments and queries.
+  Backticked citations such as `src/lib.rs:42` resolve from the nearest Git
+  root or the queue directory outside Git. Only file existence is checked.
+  The linter never fetches URLs or validates line numbers.
+- `--check-ui-priority` rejects P3 tasks with the exact `ui` tag in **Tags**
+  (case-insensitive). Use P0, P1 or P2 for these tasks.
+
 `--require-prereg` checks ID blocks. List exempt IDs one per line. Blank lines and `#` comments are ignored.
 Allowlisted blocks with missing fields count as grandfathered. Quality warnings do not block lint.
 

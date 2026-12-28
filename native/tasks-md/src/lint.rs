@@ -13,6 +13,7 @@ macro_rules! re {
 }
 
 mod backend;
+mod optional;
 mod prereg;
 mod syntax;
 mod tasks;
@@ -66,6 +67,13 @@ impl Report {
 }
 
 pub fn run(args: &[String]) -> ExitCode {
+    if args.iter().any(|a| a == "--help") {
+        println!("{USAGE}");
+        println!("  --check-touches       Require repo-relative globs in Touches");
+        println!("  --check-citations     Check local task links and file:line citations");
+        println!("  --check-ui-priority   Require P2 or higher for tasks tagged ui");
+        return ExitCode::SUCCESS;
+    }
     let usage = ExitCode::from(2);
     let paths: Vec<_> = args.iter().filter(|a| !a.starts_with("--")).collect();
     if paths.is_empty() {
@@ -99,6 +107,11 @@ pub fn run(args: &[String]) -> ExitCode {
         return usage;
     }
 
+    let options = optional::Options {
+        touches: args.iter().any(|a| a == "--check-touches"),
+        citations: args.iter().any(|a| a == "--check-citations"),
+        ui_priority: args.iter().any(|a| a == "--check-ui-priority"),
+    };
     let fix = args.iter().any(|a| a == "--fix");
     let require = args.iter().any(|a| a == "--require-prereg");
     let mut report = Report::default();
@@ -117,7 +130,7 @@ pub fn run(args: &[String]) -> ExitCode {
                 report.error(&file, 1, message);
             }
         }
-        if let Some(cleaned) = report.syntax(&file, &content, fix) {
+        if let Some(cleaned) = report.syntax(&file, &content, fix, &options) {
             if fs::write(&path, &cleaned).is_err() {
                 eprintln!("Cannot write: {file}");
                 return ExitCode::FAILURE;
