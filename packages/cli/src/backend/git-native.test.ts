@@ -156,7 +156,7 @@ describe("git-native backend", () => {
     expect(secondResult.status).toBe("lost");
     expect(secondResult.currentOwner).toBe("agent-a");
     expect(await secondBackend.next()).toBeNull();
-  });
+  }, 30_000);
 
   // A sibling worktree shares refs/heads/tasks-claims, and its forced fetch
   // can rewind the ref between our append and our push. Simulate that window

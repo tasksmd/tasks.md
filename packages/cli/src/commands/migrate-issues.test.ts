@@ -65,6 +65,28 @@ describe("runMigrateToIssues", () => {
     expect(result.issues.find((i) => i.id === "secret")?.action).toBe("blocked");
   });
 
+  it("a second stdin read misses a title after grep consumes the issue", async () => {
+    const result = await runMigrateToIssues(dir, {
+      gh: fakeGh([]),
+      guard: '! grep -q "crash rate" && test "$(head -n 1)" != "Already filed"',
+    });
+    expect(result.issues.find((i) => i.id === "already-filed")?.action).toBe("create");
+  });
+
+  it("checks both body and title when the guard saves stdin once", async () => {
+    const result = await runMigrateToIssues(dir, {
+      gh: fakeGh([]),
+      guard: `issue=$(cat) || exit 1
+        ! printf "%s\\n" "$issue" | grep -q "crash rate" &&
+        test "$(printf "%s\\n" "$issue" | head -n 1)" != "Already filed"`,
+    });
+    expect(result.issues.map(({ id, action }) => [id, action])).toEqual([
+      ["urgent-fix", "blocked"],
+      ["already-filed", "blocked"],
+      ["secret", "create"],
+    ]);
+  });
+
   it("apply creates labels then issues, skipping duplicates and blocked ones", async () => {
     const result = await runMigrateToIssues(dir, {
       apply: true,
