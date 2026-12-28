@@ -18,6 +18,7 @@ This folder also holds the website (`index.html`, `template.html`, `style.css`).
 | Doc | Answers | Audience |
 |---|---|---|
 | [`../README.md`](../README.md) | What is TASKS.md, and how do I add it to a repo? | human |
+| [Feature guide](feature-guide.md) | Which features help, and how much attention does each take? | both |
 | [`../AGENTS.md`](../AGENTS.md) | How do I change this repo fast and safely? Commands, routing table, gotchas. | agent |
 | [`../examples/`](../examples/) | What does a valid TASKS.md look like? | both |
 
