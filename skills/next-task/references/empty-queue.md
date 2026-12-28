@@ -4,7 +4,7 @@ When the current repo's queue is truly empty (no unclaimed, unblocked tasks):
 
 1. **Scan for work across repos:**
 
-   For each candidate repository, resolve its backend and repeat the [context snapshot](../SKILL.md#context-snapshot). Count only unblocked, unclaimed tasks by priority. Report inaccessible queues separately.
+   For each candidate repository under `~/apps/*`, resolve its backend and repeat the [context snapshot](../SKILL.md#context-snapshot). Count only unblocked, unclaimed tasks by priority. Report inaccessible queues separately.
 
 2. **Pick the repo with the highest-priority work** (most P0 > most P1 > most total).
    Check each candidate's queue to verify tasks are truly actionable (not just recurring/watch tasks).

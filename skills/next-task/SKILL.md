@@ -30,7 +30,7 @@ At each git root, read `task_backend:` in `Agentfile.yaml`, then `.agents/tasks.
 
 ## Pre-flight stop check
 
-Stop on an orchestrator warning of `productive_zero_ship` or `diminishing_returns`. On the file backend only, run `node scripts/check-zero-ship-streak.mjs` if present. Exit on first-line `STOP` (exhausted audit cascade or fully blocked queue).
+Stop on an orchestrator warning of `productive_zero_ship` or `diminishing_returns`. On every backend except `github-issues`, run `node scripts/check-zero-ship-streak.mjs` if present. Exit on first-line `STOP` (exhausted audit cascade or fully blocked queue).
 
 ## Context snapshot
 
@@ -42,13 +42,15 @@ gh issue list --label tasks.md --state open --json number,title,body,labels,assi
 
 | Step | File backend | github-issues |
 | --- | --- | --- |
-| Snapshot and target | Read root TASKS.md. Search all repo TASKS.md files for exact IDs. | Match exact `**ID**:` in open issue bodies. Report matches by number. |
-| Resume and pick | Check claim suffixes and priority sections. | Resume your assignment. Otherwise rank unassigned issues by `priority/P0` through `priority/P3`. |
+| Snapshot and target | Read root TASKS.md. Search all repo TASKS.md files for exact IDs. | Use the issue number as ID (`/next-task 42`). Also accept exact nonnumeric `**ID**:` aliases in bodies. |
+| Resume and pick | Check claim suffixes and priority sections. | Skip assigned issues unless ownership is proven below. Rank free issues by `priority/P0` through `priority/P3` (also `p0`–`p3` or critical/high/medium/low). Default to P2. |
 | Blockers | Check reasons and unresolved IDs. | Skip nonempty `**Blocked**:` and open dependencies. Resolve IDs against bodies and check issue references with `gh issue view <n> --json state`. |
-| Claim or release | Add or remove `(@you)` (best-effort). | `gh issue edit <n> --add-assignee @me`. Recheck assignees. On contention remove your assignment with `--remove-assignee @me` and repick or stop for a target. |
+| Claim or release | Add or remove `(@you)` (best-effort). | Recheck that the issue is free, then `gh issue edit <n> --add-assignee @me`. Verify assignment. If someone else also claimed it, release only your new claim and repick or stop for a target. |
 | Empty or blocked | Enrich eligible blocks before roaming. | Check all open issues for eligible blocks before roaming. |
 | Add or update | Edit the task block. | Use `task-ops` to create a labeled issue or update its body. |
-| Finish | Remove the full block in the completion commit. | Include `Closes #<n>` in the PR body. Merge closes the issue. |
+| Finish | Remove the full block in the completion commit. If missed, amend before pushing. | Merge closes via `Closes #<n>` in the PR body (`Closes owner/repo#<n>` across repos). Without a PR, including audit-only work, run `gh issue close <n> --reason completed` only with explicit permission. Otherwise report and stop. |
+
+**Ownership applies throughout.** `@me` is a shared account. Resume or release an existing assignment only when your branch, PR or session history proves this work is yours. Otherwise treat it as claimed, even if it looks stale. Never release it.
 
 Respect [write permissions](#refuse-forbidden-work). Without permission, report the needed issue change and leave the queue untouched.
 
@@ -80,10 +82,10 @@ Read all policies before picking a task. Follow them alongside the task's own me
 
 ## Optional task-ID argument
 
-Trim the optional argument and match the exact `**ID**:` in the selected queue. Never fuzzy-match.
+Trim the optional argument and match the exact ID from the snapshot. Never fuzzy-match.
 
 - `/next-task` — queue mode: follow the decision tree, resume work, pick P0→P3, and roam or audit when the current queue is empty.
-- `/next-task <task-id>` — targeted mode: locate exactly one task whose `**ID**:` equals `<task-id>`. Targeted mode bypasses priority ordering and "hardest first", but never bypasses policies, claims, blockers, forbidden-work checks, verification, or backend completion.
+- `/next-task <task-id>` — targeted mode: locate exactly one task whose ID equals `<task-id>`. Targeted mode bypasses priority ordering and "hardest first", but never bypasses policies, claims, blockers, forbidden-work checks, verification, or backend completion.
 
 If a target ID is provided, handle it before [Resume unfinished work](#resume-unfinished-work) and [Pick a task](#pick-a-task):
 
@@ -93,7 +95,7 @@ If a target ID is provided, handle it before [Resume unfinished work](#resume-un
 4. **Blocked** — if it has a non-empty `**Blocked**:` reason, or any `**Blocked by**:` reference that remains open, report the blocker(s) and stop.
 5. **Actionable** — claim it (or keep your existing claim). When an open PR, branch, or worktree already carries this task ID, check it out and continue from there (see [Continue open work](#continue-open-work)) instead of starting fresh. Then continue at [Refuse forbidden work](#refuse-forbidden-work), [Plan](#plan-complex-tasks-only), and [Claim and do the work](#claim-and-do-the-work). When it completes, ship it and stop; do not fall through to generic queue mode unless the user invokes `/next-task` again.
 
-If the targeted task is refused because it requires forbidden work, add the `**Blocked**:` reason as usual, commit that hunk, explain the refusal, and stop instead of continuing to the next task.
+If the targeted task is refused because it requires forbidden work, report the reason, record it only where permitted, and stop.
 
 ## Standing audit loop tasks
 
@@ -217,7 +219,7 @@ Full steps: [references/empty-queue.md](references/empty-queue.md).
 
 ## Resume unfinished work
 
-Look for your claim or assignment in the queue:
+Look only for proven claims of your own (see [ownership](#context-snapshot)):
 
 - **Found + work is done but not committed** → skip to [Ship it](#ship-it)
 - **Found + work is in progress** → skip to [Finish the work](#finish-the-work)
@@ -246,7 +248,7 @@ Before claiming a task, check whether completing it would require an action that
 
 - **Slack / Teams / Discord** — posting messages, DMs, thread replies, notifying reactions, channel creation, setting status on the user's behalf
 - **Jira / Linear / Asana issues** — creating issues, posting comments, changing status or assignee, editing watchers, creating linked issues
-- **GitHub issues** — `gh issue create`, `gh issue comment`, `gh issue edit|close|reopen`
+- **GitHub issues** — `gh issue create`, `gh issue comment`, `gh issue edit|close|reopen` except the self-assignment operations below
 - **GitHub PR review-side writes** — `gh pr comment`, `gh pr review`, review-body comments, requesting reviewers, assignee changes, labels that trigger notifications or automation
 - **Public git writes** — `gh repo create`, `gh release create`, pushing to `main`/`master` of a public remote, force-pushing shared branches
 - **Package registries** — `npm publish`, `cargo publish`, `pip upload`, `gem push`, and equivalents
@@ -254,6 +256,7 @@ Before claiming a task, check whether completing it would require an action that
 
 **Allowed by default** (normal agent workflow — no extra approval needed):
 
+- **GitHub queue only** — in the declared repo, `gh issue edit <n> --add-assignee @me` to claim free work or `gh issue edit <n> --remove-assignee @me` to release your proven claim. No other edits.
 - **Opening pull requests** — `gh pr create` including title and body is OK. Pushing the feature branch the PR tracks is OK. Editing your own PR description and title after the fact is OK.
 - **Reading anything** — Slack search, Jira view, `gh pr|issue view`, browsing dashboards
 - **Local-only actions** — commits on feature branches, writing files, TASKS.md updates, local test runs
@@ -261,7 +264,7 @@ Before claiming a task, check whether completing it would require an action that
 When a task requires a blocked-by-default action that the user has not approved:
 
 1. **Do not claim and do not attempt the action.** An untasked "post to Slack" is still a post to Slack.
-2. Add a `**Blocked**:` metadata line to the task block with an actionable reason. Start the reason with a short code so future sessions can recognize the pattern at a glance. Recommended codes: `needs-user-approval`, `needs-credentials`, `policy-refused`, `needs-external-action`.
+2. If permitted, record `**Blocked**:` through the selected backend with an actionable reason. Start the reason with a short code so future sessions can recognize the pattern at a glance. Recommended codes: `needs-user-approval`, `needs-credentials`, `policy-refused`, `needs-external-action`.
 
    Example edit to TASKS.md:
 
@@ -274,7 +277,7 @@ When a task requires a blocked-by-default action that the user has not approved:
    ```
 
 3. File backend only: stage only that hunk of `TASKS.md` and commit with a conventional message such as `chore: block <task-id> (<short-code>)`. Do not push an approval request anywhere public — the block lives in the file.
-4. Continue with the next highest-priority unblocked task. Future `/next-task` invocations will skip the blocked task automatically because the parser and task-picker treat a non-empty `**Blocked**:` as a block. In targeted mode, stop after committing the block instead of continuing to another task, because the user asked for that exact ID.
+4. Stop for a target. Otherwise skip the blocked task and continue.
 
 Only unblock a task (remove the `**Blocked**:` line) when the user has explicitly approved the exact action in the current session — quoting the surface, recipient, and text if applicable — or when the external constraint has otherwise been resolved (credentials issued, legal sign-off received, etc.). Never reuse an approval across sessions.
 
@@ -323,9 +326,9 @@ Trivial tasks skip planning — implement directly under [Claim and do the work]
    Use a **standard Conventional Commits type** for these process commits —
    `@commitlint/config-conventional` (and equivalent commit-msg hooks) reject a
    non-standard `plan:` type. `docs:` fits the plan file; the rule-#9
-   pre-registration that edits `TASKS.md` uses `chore:` (matching `chore: enrich`).
+   file-backend pre-registration that edits `TASKS.md` uses `chore:` (matching `chore: enrich`).
 
-3. **Validate with a reviewer subagent.** Launch a subagent with the **`reviewer`** profile (canonical for this workflow). If the agent's agentbrew config doesn't expose `reviewer`, fall back in order: `qa-engineer` (for test-heavy tasks) → `researcher` (for ambiguity-resolution tasks). If none of the three is available, halt and escalate to the operator with the one-line message `reviewer-subagent unavailable: tried reviewer, qa-engineer, researcher — please configure one of these in agentbrew`. The subagent MUST read: the plan file, the task block in TASKS.md, the files listed in the task's `**Files**:` field, and the relevant project docs (`AGENTS.md`, `vision.md` if present). It writes a verdict + reasons into the plan file under a `## Reviewer verdict` heading:
+3. **Validate with a reviewer subagent.** Launch a subagent with the **`reviewer`** profile (canonical for this workflow). If the agent's agentbrew config doesn't expose `reviewer`, fall back in order: `qa-engineer` (for test-heavy tasks) → `researcher` (for ambiguity-resolution tasks). If none of the three is available, halt and escalate to the operator with the one-line message `reviewer-subagent unavailable: tried reviewer, qa-engineer, researcher — please configure one of these in agentbrew`. The subagent MUST read: the plan file, the selected task (issue body, live git-native record or file block), the files listed in the task's `**Files**:` field, and the relevant project docs (`AGENTS.md`, `vision.md` if present). It writes a verdict + reasons into the plan file under a `## Reviewer verdict` heading:
 
    ```markdown
    ## Reviewer verdict
@@ -415,7 +418,7 @@ Verify the implementation is complete:
 - All acceptance criteria from the task are met
 - Tests pass, lint is clean
 - No unrelated changes are staged
-- Follow the [Finish row](#context-snapshot) for the selected backend.
+- On git-native run `tasks complete <id>`. Otherwise follow the [Finish row](#context-snapshot).
 
 ## Ship it {#ship-it}
 
@@ -428,7 +431,7 @@ git add <changed-files>
 # If TASKS.md has unrelated edits, stage only your task hunk before committing.
 git commit -m "<type>: <description>"
 git push
-gh pr create --title "<type>: <description>" --body "<what changed and why, plus Closes #N for GitHub Issues>"
+gh pr create --title "<type>: <description>" --body "<summary and any closing reference from the Finish row>"
 ```
 
 If rebase conflicts on TASKS.md: re-read the file, re-apply only your task change on top of the current contents, stage only that hunk, then `git rebase --continue`.
