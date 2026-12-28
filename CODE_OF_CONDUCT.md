@@ -54,9 +54,10 @@ when an individual is officially representing the community in public spaces.
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the project maintainers by opening a GitHub issue or, for
-sensitive reports, by email at `conduct@tasks.md`.
+To report abuse, harassment, or other unacceptable behavior privately, use
+[the repository’s private report form](https://github.com/tasksmd/tasks.md/security/advisories/new)
+when available. You can also [report abuse directly to GitHub](https://support.github.com/contact/report-abuse).
+Keep sensitive details out of public issues.
 
 All complaints will be reviewed and investigated promptly and fairly. All
 maintainers are obligated to respect the privacy and security of the reporter
