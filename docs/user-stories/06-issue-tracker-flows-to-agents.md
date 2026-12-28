@@ -1,11 +1,13 @@
 # User Story: Issue Tracker Decisions Flow to Agents Automatically
 
-> Decisions made in GitHub Issues, Jira, or Linear flow into TASKS.md automatically — agents execute without needing API access.
+> A scheduled or manual tracker import gives agents a local queue. The importer needs tracker access. Agents that read the file only need the checkout.
 
 - **Metric**: `sync_bug_reports` in [docs/metrics.md](../metrics.md): issues labelled `sync` in the last 90 days; goal 0. Guard: synced tasks that fail the lint in the e2e suite: 0 (`npm run e2e`, US06).
 - **Tests**: `tests/e2e/us06-issue-tracker-flows-to-agents.test.mjs` (happy: GitHub and Jira sync with mapped priority; error: unauthenticated `gh`, a failed `gh issue list` leaves TASKS.md unchanged, Jira HTTP 401)
 
 ## How It Works
+
+Use this flow in a file-backed repo. For a live GitHub Issues queue, use the [GitHub backend](../../spec.md#the-github-issues-backend).
 
 `tasks sync <provider>` fetches open issues from a tracker and generates (or merges into) a valid TASKS.md file with proper priority headings, IDs, and tags. Provider is one of `github`, `jira`, or `linear`.
 
@@ -199,15 +201,7 @@ One full cycle, top to bottom — issue labeled in GitHub, synced into `TASKS.md
    closes issue-42"
    ```
 
-5. **Re-sync (idempotency)** — running the same `--merge` sync again produces no diff: the original GitHub issue is still open, but the TASKS.md task has been removed by the agent. Without `--merge`, sync would re-add it — so always pair an automated cron sync with `--merge`:
-
-   ```bash
-   tasks sync github --repo octocat/hello-world --label tasks.md --merge --output TASKS.md
-   # No diff — `issue-42` is still open in GitHub but already removed
-   # from TASKS.md by the agent. --merge respects manual / agent edits.
-   ```
-
-   Closing the GitHub issue itself is a separate action (e.g. `gh issue close 42` after the PR merges); `tasks sync github --merge` will then drop the entry on the next run too if it ever reappears.
+5. **Close upstream, then sync again.** Use `Closes #42` in a PR when the issue is in that same GitHub repo, or close it in the source tracker after verification. As long as the ticket is still open, a new import can restore its task block. Merge mode preserves manual tasks and refreshes imported tasks from the provider.
 
 ## Files Involved
 
