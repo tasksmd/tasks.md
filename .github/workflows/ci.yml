@@ -26,6 +26,23 @@ env:
   DO_NOT_TRACK: "1"
 
 jobs:
+  lockfile-integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: node --test scripts/check-lockfile-integrity.test.mjs
+      - name: Compare npm hashes against the PR base or previous push
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/check-lockfile-integrity.mjs --base "$BASE"
+
   lint:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

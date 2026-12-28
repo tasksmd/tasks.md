@@ -67,6 +67,12 @@ When you touch the static site, also run:
 npm run build:site
 ```
 
+If you change `package-lock.json`, run
+`node scripts/check-lockfile-integrity.mjs --base origin/main`.
+CI names any package whose integrity hash changes without a version bump.
+Investigate the source of the change before accepting new package contents.
+To run the fixtures, use `node --test scripts/check-lockfile-integrity.test.mjs`.
+
 ## Finding something to work on
 
 Open tasks for this repo live in

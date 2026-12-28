@@ -51,6 +51,11 @@ Never add a paid runner.
   results with saved npm outputs. The reusable workflow pins the composite
   action by SHA. That action builds the locked crate from its own checkout.
   Packed e2e tests install the native binary in a temporary prefix for US01 and US05.
+- **Lockfile integrity.** The parallel `lockfile-integrity` job runs the
+  [fixtures and check](../CONTRIBUTING.md#the-verify-gate) without installing
+  dependencies. It compares the checkout with the PR base SHA or the commit
+  before a push to `main`. A changed hash for the same package version or
+  an unreadable lockfile fails the job. Other jobs install independently.
 - **Pin every action by commit SHA**, with the version in a comment:
   `uses: actions/checkout@<40-hex-sha> # v7.0.1`. A tag can move; a SHA cannot.
   To update a pin, read the SHA with
