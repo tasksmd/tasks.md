@@ -69,6 +69,7 @@ impl Report {
 pub fn run(args: &[String]) -> ExitCode {
     if args.iter().any(|a| a == "--help") {
         println!("{USAGE}");
+        println!("  --require-fields      Require Why, What, Start here and Ambition on each task");
         println!("  --check-touches       Require repo-relative globs in Touches");
         println!("  --check-citations     Check local task links and file:line citations");
         println!("  --check-ui-priority   Require P2 or higher for tasks tagged ui");
@@ -108,6 +109,7 @@ pub fn run(args: &[String]) -> ExitCode {
     }
 
     let options = optional::Options {
+        require_fields: args.iter().any(|a| a == "--require-fields"),
         touches: args.iter().any(|a| a == "--check-touches"),
         citations: args.iter().any(|a| a == "--check-citations"),
         ui_priority: args.iter().any(|a| a == "--check-ui-priority"),

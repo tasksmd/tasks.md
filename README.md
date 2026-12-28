@@ -123,6 +123,10 @@ No Node required — this is the whole format, and you can write it by hand. Mos
 
 - [ ] Fix authentication crash on token refresh
   - **ID**: auth-fix
+  - **Why**: Users lose unsaved work when a token expires
+  - **What**: Handle expired tokens in the refresh endpoint
+  - **Start here**: `src/auth/refresh.ts`
+  - **Ambition**: Keep sessions active across long edits
   - **Details**: JWT refresh returns 500 on expired tokens
   - **Files**: `src/auth/refresh.ts`, `src/middleware/auth.ts`
   - **Acceptance**: Refresh works, tests pass, regression test added
@@ -137,6 +141,9 @@ No Node required — this is the whole format, and you can write it by hand. Mos
 
 - [ ] Update README with new API endpoints
 ```
+
+To require **Why**, **What**, **Start here** and **Ambition** on every open task,
+run `tasks-md lint --require-fields TASKS.md`. Default lint accepts short tasks.
 
 Tasks with dependencies get an **ID** so blockers can reference them stably. That's the zero-setup **file backend** (best-effort `(@you)` claims) — perfect for a solo repo. The moment you have **more than one writer**, switch to the collision-free [git-native backend](#backends) with `/migrate` so two agents can never grab the same task.
 

@@ -91,6 +91,10 @@ interface PickResult {
 }
 ```
 
+The parser stores the optional context fields **Why**, **What**, **Start here**
+and **Ambition** as strings under `metadata.why`, `metadata.what`,
+`metadata.starthere` and `metadata.ambition`.
+
 ### Task template and backend declaration
 
 - `toTaskTemplate(task)` → `{ title, priority, body }`. The body is the task's field lines and sub-items, dedented. It is the GitHub issue body or Jira description for the same task. `parseTaskTemplate(template)` turns it back into a `Task`.

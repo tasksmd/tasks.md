@@ -235,6 +235,10 @@ Metadata values can span multiple indented lines. Everything indented under the 
 |-------|---------|
 | **ID** | Stable identifier for blocker references and cross-file linking |
 | **Tags** | Lowercase, comma-separated labels for filtering and orchestrator routing |
+| **Why** | The problem and who it affects |
+| **What** | The change to make and its scope |
+| **Start here** | The first file to read or command to run |
+| **Ambition** | The longer-term goal beyond this task’s acceptance criteria |
 | **Details** | Implementation guidance, context, approach |
 | **Files** | Relevant file paths (backtick-quoted, comma-separated) |
 | **Acceptance** | Definition of done |
@@ -257,6 +261,17 @@ Metadata values can span multiple indented lines. Everything indented under the 
 | **Milestone** | Milestone identifier this task contributes to. Free-form text; teams pick the format (e.g., `M1.1`, `Q3-2026`, `v0.2.0`, `north-star-A`). Used by milestone-alignment gates and roadmap views to filter tasks by the milestone they unblock |
 
 All metadata is optional. A bare `- [ ] Fix the typo` is a valid task.
+
+For tasks that need more context, use **Why**, **What**, **Start here** and
+**Ambition**. Run `tasks-md lint --require-fields TASKS.md` to require all four
+on each open task, even without an ID. Each field needs text on its label line.
+
+Reuse the existing pre-registration labels for the other questions.
+Write **Theory** as **Hypothesis**, **Done when** as **Success**, and **Signal**
+as **Measurement** (the command that produces the signal). These are writing
+prompts, not additional field names. Keep **Pivot** for the trigger and the
+action to take. Use `--require-prereg` to check the pre-registration block,
+including **Anchor**, on tasks with IDs. The two flags work independently.
 
 The five rule-#9 fields — **Hypothesis**, **Success**, **Pivot**, **Measurement**, **Anchor** — are typically used together as a coherent block on non-trivial tasks. See [Rule-#9 pre-registration block](#rule-9-pre-registration-block) for the rationale and a worked example.
 
