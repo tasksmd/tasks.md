@@ -51,7 +51,13 @@ impl Report {
         }
     }
 
-    pub fn syntax(&mut self, file: &str, text: &str, fix: bool) -> Option<String> {
+    pub fn syntax(
+        &mut self,
+        file: &str,
+        text: &str,
+        fix: bool,
+        options: &super::optional::Options,
+    ) -> Option<String> {
         let mut lines = text.split('\n').enumerate().peekable();
         let header = lines.next().unwrap().1;
         if header != "# Tasks" {
@@ -127,12 +133,20 @@ impl Report {
                     if !in_task {
                         error("orphaned metadata (no parent task); nest under a '- [ ]' task line or remove the line");
                     } else if m[1].len() <= 3 {
+                        if let Some(msg) =
+                            options.field(label, &normalized[m.get(0).unwrap().end()..], last)
+                        {
+                            error(msg);
+                        }
                         let first = fields.entry(label.to_owned()).or_insert(n);
                         if *first != n {
                             error(&format!("duplicate **{label}** field in one task (first at line {first}); parsers keep one value — merge the two, or add the missing '- [ ]' line if a new task starts here"));
                         }
                     }
                 }
+            }
+            if options.citations && in_task && (task(line) || line.starts_with("  ")) {
+                self.citations(file, n, line);
             }
             if fix {
                 let kept = if in_task { &normalized } else { line };

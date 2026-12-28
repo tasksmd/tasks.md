@@ -162,3 +162,55 @@ fn lint_resolves_ids_after_fixes_and_reports_both_files() {
     assert_eq!(usage.status.code(), Some(2));
     assert!(usage.stdout.starts_with(b"Usage: tasks-md lint "));
 }
+
+#[test]
+fn optional_task_rules_are_independent() {
+    let cases = [
+        (
+            "--check-touches",
+            "**Touches**: ../other, src/**",
+            "**Touches**: `src/**`, docs/*.md",
+        ),
+        (
+            "--check-citations",
+            "**Details**: [see](missing.md#part)",
+            "**Details**: [see](control.md#part) and [site](https://example.invalid)",
+        ),
+        (
+            "--check-citations",
+            "**Anchor**: `missing.rs:42`",
+            "**Anchor**: `control.md:1`",
+        ),
+        (
+            "--check-touches",
+            "**Touches**: src/**,,docs/**",
+            "**Touches**: Cargo.toml",
+        ),
+        (
+            "--check-ui-priority",
+            "**Tags**: docs, ui",
+            "**Tags**: build",
+        ),
+    ];
+    write_body("control.md", "reference");
+    for (flag, bad, good) in cases {
+        for (field, expected) in [(bad, 1), (good, 0)] {
+            let body = format!("# Tasks\n## P3\n- [ ] Update\n  - {field}\n");
+            let path = write_body("optional.md", &body);
+            let file = path.to_str().unwrap();
+            assert!(run(&["lint", file], None).status.success());
+            let out = run(&["lint", flag, file], None);
+            assert_eq!(out.status.code(), Some(expected), "{flag} {field}: {out:?}");
+            if expected == 1 {
+                assert!(String::from_utf8_lossy(&out.stderr).contains("optional.md:4:"));
+            }
+        }
+    }
+    let path = write_body("ui.md", "# Tasks\n## P2\n- [ ] Update\n  - **Tags**: ui\n");
+    assert!(run(
+        &["lint", "--check-ui-priority", path.to_str().unwrap()],
+        None
+    )
+    .status
+    .success());
+}
