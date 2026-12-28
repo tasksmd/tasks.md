@@ -165,8 +165,6 @@ describe("pickBestTask", () => {
 });
 
 describe("listTasks", () => {
-  // Same filter contract as `packages/mcp/src/tools.ts:listTasksFromFiles`.
-  // Update both in lockstep when changing filter behavior.
   const FIXTURE = [
     "# Tasks", "",
     "## P0", "",
@@ -276,7 +274,7 @@ describe("CLI", () => {
   // of MCP list_tasks)" back to `list`) fails CI immediately.
   it("every visible command description is verb-first, no parens, ≤60 chars", () => {
     const visibleCommands = [
-      "init", "generate-commands", "install", "watch", "sync",
+      "init", "install", "watch", "sync",
       "pick", "list", "stats", "diff",
     ];
     for (const cmd of visibleCommands) {
@@ -308,13 +306,7 @@ describe("CLI", () => {
     }
   });
 
-  // The `tasks lint` subcommand was a duplicate surface for the
-  // @tasks-md/lint backend. We collapsed to a single canonical surface
-  // (the `tasks-lint` standalone binary in @tasks-md/lint) and removed
-  // `tasks lint` entirely. This regression guard fails CI if someone
-  // re-adds it: `tasks --help` must NOT advertise a `lint` subcommand,
-  // and `tasks lint <file>` must exit non-zero with an "unknown command"
-  // diagnostic rather than running silently against the wrong file shape.
+  // Only the native tasks-md binary provides the lint command.
   it("removes the `tasks lint` surface — collapse to one canonical lint entry point", () => {
     const help = spawnSync("node", [CLI, "--help"], { encoding: "utf-8" });
     expect(help.status).toBe(0);
@@ -1060,14 +1052,13 @@ describe("CLI", () => {
   });
 
   it("sync-issues alias prints deprecation warning and forwards", () => {
-    // No GitHub auth available in test env, but the deprecation warning fires
-    // before the action does any work — assert on stderr.
-    const result = spawnSync("node", [CLI, "sync-issues", "--label", "__no_such_label__"], {
+    // Keep the alias test offline even on machines with an authenticated gh.
+    const result = spawnSync(process.execPath, [CLI, "sync-issues", "--label", "__no_such_label__"], {
       encoding: "utf-8",
-      timeout: 15000,
-      env: { ...process.env, PATH: process.env.PATH },
+      env: { ...process.env, PATH: "" },
     });
     expect(result.stderr).toMatch(/tasks sync-issues is deprecated; use tasks sync github/);
+    expect(result.stderr).toContain("gh CLI not authenticated");
   });
 
   it("sync-jira alias prints deprecation warning", () => {

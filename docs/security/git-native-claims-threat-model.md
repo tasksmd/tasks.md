@@ -116,7 +116,7 @@ The path rule is one shared primitive — `tasks check-push <paths...> --task <i
     paths=$(git diff --name-only "$_old" "$new")
     task=$(git log -1 --format='%(trailers:key=Task,valueonly)' "$new" | head -1)
     claim=$(git log -1 --format='%(trailers:key=Task-Claim,valueonly)' "$new" | head -1)
-    npx -y @tasks-md/cli check-push --task "$task" --claim "$claim" $paths || exit 1
+    npx -y @tasks-md/cli@0.10.2 check-push --task "$task" --claim "$claim" $paths || exit 1
   done
   ```
 

@@ -1,15 +1,15 @@
 # @tasks-md/parser
 
-[![npm](https://img.shields.io/npm/v/@tasks-md/parser)](https://www.npmjs.com/package/@tasks-md/parser)
-
 Parser for [TASKS.md](https://github.com/tasksmd/tasks.md) files — extracts tasks, metadata, priorities, blockers, and policies.
 
 > **Scope: file format, not backend state.** This package parses the markdown *format* — a `claimed?` field here is just the parsed `(@agent)` suffix on a line, not a backend claim. Collision-free claiming, leases, and the git-native event log live in the [`@tasks-md/cli`](../cli/) backends and [`spec.md` § Task backends](../../spec.md#task-backends); the parser is backend-agnostic and reads whatever `TASKS.md` it is given (including a git-native generated snapshot).
 
 ## Install
 
+This npm package gets no more updates. Version 0.10.2 stays available:
+
 ```bash
-npm install @tasks-md/parser
+npm install @tasks-md/parser@0.10.2
 ```
 
 ## Use
@@ -25,7 +25,7 @@ if (result) {
 }
 ```
 
-`@tasks-md/cli`, `@tasks-md/lint`, and `tasks-mcp` all call into this package — they share one parser and one pick algorithm so behavior cannot drift across surfaces.
+The `tasks` CLI uses this parser. The native linter parses only the fields it validates.
 
 ## API
 
@@ -100,12 +100,10 @@ interface PickResult {
 
 ## See also
 
-- [Feature guide](../../docs/feature-guide.md) — compare benefits and attention costs.
 - [Specification](../../spec.md) — the canonical TASKS.md format
 - [Root README](../../README.md) — project overview and quick start
 - [`@tasks-md/cli`](../cli/) — CLI built on this parser
-- [`@tasks-md/lint`](../lint/) — linter built on this parser
-- [`tasks-mcp`](../mcp/) — MCP server built on this parser
+- [`tasks-md lint`](../../native/tasks-md/) — native file validator
 
 ## License
 

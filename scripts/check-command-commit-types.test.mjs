@@ -34,12 +34,13 @@ test("accepts scopes and breaking-change markers on standard types", () => {
 test("flags a non-standard type in a canonical command file", () => {
   const root = mkdtempSync(join(tmpdir(), "commit-types-"));
   try {
-    mkdirSync(join(root, "commands"));
-    writeFileSync(join(root, "commands", "ok.md"), 'git commit -m "fix: x"\n');
-    writeFileSync(join(root, "commands", "bad.md"), "line\nCommit: `plan: decompose x`\n");
+    mkdirSync(join(root, "skills", "ok"), { recursive: true });
+    mkdirSync(join(root, "skills", "bad"), { recursive: true });
+    writeFileSync(join(root, "skills", "ok", "SKILL.md"), 'git commit -m "fix: x"\n');
+    writeFileSync(join(root, "skills", "bad", "SKILL.md"), "line\nCommit: `plan: decompose x`\n");
     const errors = checkCommandCommitTypes(root);
     assert.equal(errors.length, 1);
-    assert.match(errors[0], /commands\/bad\.md:2: .*"plan"/);
+    assert.match(errors[0], /skills\/bad\/SKILL\.md:2: .*"plan"/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -1,7 +1,7 @@
 # Plan: <Title>
 
 <!-- Template for docs/plans/<task-id>.md — copy and fill in.
-     Required reading: commands/next-task.md § "Plan and validate".
+     Required reading: skills/next-task/SKILL.md § "Plan and validate".
      Every section heading below is required; sections may be short, but
      must not be omitted. The reviewer subagent will use missing sections
      as concerns. -->

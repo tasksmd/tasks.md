@@ -121,13 +121,14 @@ function time(fn, runs = 5) {
 
 /** Local measurements: lint every example queue, and time `tasks pick` on a 1,000-task queue. */
 function localRuns() {
-  const lint = join(root, "packages", "lint", "dist", "cli.js");
+  execFileSync("cargo", ["build", "--locked", "--manifest-path", "native/tasks-md/Cargo.toml"], { cwd: root });
+  const lint = join(root, "native/tasks-md/target/debug/tasks-md");
   const cli = join(root, "packages", "cli", "dist", "cli.js");
   const examples = readdirSync(join(root, "examples")).filter((f) => f.endsWith(".md") && f !== "README.md");
   let clean = 0;
   for (const f of examples) {
     try {
-      execFileSync("node", [lint, join(root, "examples", f)], { stdio: "ignore" });
+      execFileSync(lint, ["lint", join(root, "examples", f)], { stdio: "ignore" });
       clean += 1;
     } catch {
       // a lint failure counts as not clean

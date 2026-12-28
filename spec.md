@@ -498,7 +498,7 @@ Teams can define their own identity convention in AGENTS.md. The key requirement
 
 ### Limitations
 
-Claiming **in the file backend** is best-effort, not a distributed lock. Two agents can race to claim the same task if they read the file simultaneously. In practice this is rare — agents work on different timescales and the claim window is small. For a **collision-free** guarantee across a fleet, use the git-native backend (see [Fleet coordination](#fleet-coordination)) or an MCP server as the coordination backend.
+Claiming **in the file backend** is best-effort, not a distributed lock. Two agents can race to claim the same task if they read the file simultaneously. In practice this is rare — agents work on different timescales and the claim window is small. For a **collision-free** guarantee across a fleet, use the git-native backend (see [Fleet coordination](#fleet-coordination)).
 
 Claims are only visible to other agents after the commit is pushed. An unpushed claim protects nothing in a multi-agent setup.
 
@@ -532,7 +532,7 @@ This keeps the file focused on pending work. Each agent works on a different tas
 
 ## Task backends
 
-`TASKS.md` (local markdown) is the **default, canonical backend** — file-first, offline, no vendor lock-in (VISION.md G4). A repo MAY opt into an alternative **backend** so a team already living in an issue tracker can use the tasks.md workflow without migrating its work into a file (VISION.md G5). Backends are adapters behind the same surface: the spec, parser, CLI, and MCP behave identically regardless of where the work is stored.
+`TASKS.md` (local markdown) is the **default, canonical backend** — file-first, offline, no vendor lock-in (VISION.md G4). A repo MAY opt into an alternative **backend** so a team already living in an issue tracker can use the tasks.md workflow without migrating its work into a file (VISION.md G5). Backends are adapters behind the same surface: the spec, parser, CLI, and skills behave identically regardless of where the work is stored. On the GitHub Issues backend the skills run `gh issue` directly; the CLI keeps no GitHub wrapper.
 
 ### Selecting a backend
 
@@ -567,7 +567,7 @@ label: tasks.md    # optional marker label
 **One source per repo.** A repo MUST NOT keep tasks in two places. Tools enforce this:
 
 - Two declarations that name different backends are an error (`Conflicting task backend declarations`).
-- When the backend is `github-issues` or `jira`, the root `TASKS.md` MUST hold no tasks. Delete it, or keep only the `# Tasks` heading. `tasks-lint` fails otherwise. (`git-native` keeps a generated `TASKS.md` snapshot; that is allowed.)
+- When the backend is `github-issues` or `jira`, the root `TASKS.md` MUST hold no tasks. Delete it, or keep only the `# Tasks` heading. `tasks-md lint` fails otherwise. (`git-native` keeps a generated `TASKS.md` snapshot; that is allowed.)
 
 **Which to pick.** `tasks-md` is the zero-setup default for a solo or offline queue. Choose `git-native` the moment a repo has **more than one writer** — multiple contributors, or a fleet of machines each running parallel agents — so concurrent claims resolve by git ref-CAS instead of colliding on `TASKS.md` (see [Fleet coordination](#fleet-coordination)). Choose `github-issues` when the team already lives in a tracker, or when parallel agents keep conflicting on the file. Converting a file-backed queue is `tasks migrate` (dry-run by default): `--to git-native` (then `tasks fleet init`) or `--to github-issues`. Leaving git-native: `rm .tasksmd.json` plus `git update-ref -d refs/heads/tasks-claims`.
 
@@ -593,7 +593,7 @@ Open issues carrying the marker **label** are the queue. The mapping to the task
 | claim | issue **assignee** (self-assign to claim) |
 | completion | closing the issue — a merged PR with `Closes #N` does this automatically |
 
-Assignment is best-effort. It shells out to the `gh` CLI, inheriting the user's existing auth, and requires only the `repo` token scope (no GitHub Project is required; a Project board is an optional view layer). When `gh` is unauthenticated, operations fail with an actionable error.
+It shells out to the `gh` CLI, inheriting the user's existing auth, and requires only the `repo` token scope (no GitHub Project is required; a Project board is an optional view layer). When `gh` is unauthenticated, operations fail with an actionable error.
 
 ### The `jira` backend
 
@@ -608,11 +608,11 @@ A Jira ticket carries the same template:
 | claim | ticket **assignee** |
 | completion | moving the ticket to a done status |
 
-Declare it with `task_backend: jira` and `jira_project: KEY`. tasks.md has no live Jira client yet: the CLI refuses task operations on a `jira` repo with a clear message, and `tasks sync jira` pulls tickets into a read view. The declaration still makes Jira the repo's one source, so `tasks-lint` fails if tasks remain in `TASKS.md`.
+Declare it with `task_backend: jira` and `jira_project: KEY`. tasks.md has no live Jira client yet: the CLI refuses task operations on a `jira` repo with a clear message, and `tasks sync jira` pulls tickets into a read view. The declaration still makes Jira the repo's one source, so `tasks-md lint` fails if tasks remain in `TASKS.md`.
 
 ### Backend-aware commands
 
-These CLI commands use the active backend. Filters, ordering, and result shape vary with that backend.
+These operate identically across backends (`tasks-md` reads via the deterministic picker; `github-issues` via `gh`):
 
 - `tasks pick` — highest-priority open, unclaimed task/issue.
 - `tasks list` — open tasks/issues, highest priority first (supports `--priority`, `--tag`, `--unclaimed`).
@@ -620,32 +620,32 @@ These CLI commands use the active backend. Filters, ordering, and result shape v
 - `tasks claim <id>` — claim (self-assign).
 - `tasks complete <id>` — complete (close the issue / remove the TASKS.md block).
 
-Workspace mode can rank tasks from file, Git-native, and issue queues. See [Workspaces](#workspaces) for scope and availability.
+Workspace-mode aggregation (planned) ranks tasks across repos by reading each repo's backend through this same uniform surface, so a host can mix markdown-backed and issue-backed repos in one queue.
 
 ### Agent-mediated task operations
 
-Use the task template in the active queue source. People can edit the file in file mode or the issue in GitHub mode. Git-native mutations go through operations on the event log.
+The human/agent contract is the same across every backend: **a human reads the queue and tells an agent what to do; the agent (or a tool acting for it) performs the task-state change.** In the file backend, hand-editing `TASKS.md` stays a valid zero-setup path because the file *is* the surface. In a **generated backend** (git-native, GitHub Issues) the human-visible `TASKS.md` or issue list is a projection of backend state, so mutations go through operations rather than a hand-edit — the human still issues the request ("add a task", "mark it done"); the agent runs the operation.
 
-The CLI exposes these operations. The [MCP tool reference](packages/mcp/README.md#api) lists the supported subset and its inputs.
+Every mutation reduces to one of eight **backend-neutral operations**. Each maps to a CLI subcommand and a `TaskBackend` method (file and git-native backends) or to a `gh issue` command (GitHub Issues backend), so the same human request behaves identically regardless of backend:
 
-| Operation | Human asks the agent to… | CLI | MCP tool | `TaskBackend` method | File backend | Git-native backend |
+| Operation | Human asks the agent to… | CLI | `TaskBackend` method | File backend | Git-native backend | GitHub Issues backend |
 | --- | --- | --- | --- | --- | --- | --- |
-| `create` | add a task | `tasks create` | `add_task` | `create()` | append to the priority section | append a `created` event |
-| `update` | change a task's fields | `tasks update` | — | `update()` | edit task fields in Markdown | append an `updated` event |
-| `review` | list / reprioritize / groom | `tasks list` | `list_tasks` | `listOpen()` | read the file | read `fold(log)` |
-| `claim` | take a task | `tasks claim` | `claim_task` | `claim()` | append `(@agent)` (best-effort) | append a `claimed` event behind a ref-CAS (collision-free) |
-| `release` | give a claimed task back | `tasks unclaim` | `unclaim_task` | `release()` | remove `(@agent)` | append a `released` event |
-| `complete` | finish a task | `tasks complete` | `complete_task` | `complete()` | remove the block | append a `completed` event |
-| `cancel` | drop a task without doing it | `tasks cancel` | — | `cancel()` | remove the block (reason in the commit) | append a `cancelled` event |
-| `render` | materialize the human-readable snapshot | `tasks render` | — | `render()` | render the file queue | regenerate `TASKS.md` = `fold(log)` |
+| `create` | add a task | `tasks create` | `create()` | append to the priority section | append a `created` event | `gh issue create` |
+| `update` | change a task's fields | `tasks update` | `update()` | edit the task block | append an `updated` event | `gh issue edit` / `gh issue comment` |
+| `review` | list / reprioritize / groom | `tasks list` | `listOpen()` | read the file | read `fold(log)` | `gh issue list` |
+| `claim` | take a task | `tasks claim` | `claim()` | append `(@agent)` (best-effort) | append a `claimed` event behind a ref-CAS (collision-free) | `gh issue edit --add-assignee @me` |
+| `release` | give a claimed task back | `tasks unclaim` | `release()` | remove `(@agent)` | append a `released` event | `gh issue edit --remove-assignee @me` |
+| `complete` | finish a task | `tasks complete` | `complete()` | remove the block | append a `completed` event | merge a PR with `Closes #<n>` |
+| `cancel` | drop a task without doing it | `tasks cancel` | `cancel()` | remove the block (reason in the commit) | append a `cancelled` event | `gh issue close --reason "not planned"` |
+| `render` | materialize the human-readable snapshot | `tasks render` | `render()` | no-op (the file is the surface) | regenerate `TASKS.md` = `fold(log)` | none (the issue list is the surface) |
 
-CLI support varies by backend. File and GitHub Issues field edits use their native surfaces. GitHub Issues does not expose a generated snapshot. Unsupported operations return an actionable result. Git-native also supports `tasks heartbeat` to renew a lease. See the [CLI reference](packages/cli/README.md#task-operations-backend-neutral).
+`create`, `claim`, `complete`, and `review`/`list` are implemented today; `update`, `release`, `cancel`, and `render` land with the agent-owned backend protocol (the `TaskBackend` reshape) — this table is the contract that implementation follows (G1). Backends that cannot perform an operation (for example, `render` against the file backend) return an actionable unsupported result rather than silently succeeding.
 
-**Canonical commands and operations.** The shared [agent commands](commands/README.md) cover setup, pickup, lint, review, and migration. CLI and MCP operations handle individual task changes. When an approved delivery mode is active, `next-task` delegates post-implementation delivery to it.
+**Skills vs. operations.** To keep the surface thin (G6), the workflows are plain skill folders under [`skills/`](skills/) that every agent loads as is (G2): `setup`, `next-task`, `task-ops`, `review-tasks`, `lint-tasks`, and `migrate`. The eight operations above are steps the agent runs from within those skills (the `task-ops` skill lists each one per backend) — they are *not* given one skill each. A `setup` command installs the workflow; `next-task` reads, claims, and completes; `lint-tasks` verifies. Adding, updating, or reviewing tasks is something the agent does inline (via the operation) when a human asks, not a separate per-verb command. When a session-standing delivery mode such as `/ship-it` is active, `next-task` still owns selection, claim, plan, and task completion, but delegates the post-implementation delivery path to that active mode so the agent does not stop at "PR opened" when the session already approved CI watch, merge, mirror/release, and cleanup.
 
 **Verification after a mutation.** Whichever operation an agent runs, it confirms the result before reporting done:
 
-- **File backend** — `npx -y @tasks-md/lint TASKS.md` exits 0 (the file is the state, so lint is the check).
+- **File backend** — `tasks-md lint TASKS.md` exits 0 (the file is the state, so lint is the check).
 - **Git-native backend** — the appended event folds into the expected state and `render()` is byte-idempotent for that log (see [Fleet coordination](#fleet-coordination)); a stale generated `TASKS.md` snapshot is cosmetic and never blocks the operation.
 
 ## Fleet coordination
@@ -748,14 +748,14 @@ The file backend is the v1-compatible default; git-native is an explicit opt-in.
 
 The `tasks-claims` ref, the generated snapshot PR, the claim-check CI, and the local hooks are security boundaries. The path-scoped gate is one shared primitive — `tasks check-push` (proven by the `path-scoped-enforcement` + `claim-fencing` conformance properties) — invoked by the client hook, the generated `tasks-claim-check.yml` GitHub required check, and the `pre-receive` recipe for GHE/GitLab/Gitea. The client hook alone is **bypassable** (`--no-verify`); the unbypassable guarantee is making the required check (or `pre-receive`) mandatory on a branch ruleset that also blocks force-push/delete of `tasks-claims`. The full trust boundaries, threats, mitigations, CI guidance (use `pull_request`, never `pull_request_target`), the `pre-receive` recipe, and per-platform token scopes are in [`docs/security/git-native-claims-threat-model.md`](docs/security/git-native-claims-threat-model.md).
 
-> **Status.** The git-native event log, fold, claim-via-CAS, snapshot rendering, **leases + heartbeats + steal + crash-recovery fencing** (Phase 2), **log compaction**, and the **path-scoped claim gate** (`tasks check-push` + generated `tasks-claim-check.yml` + `pre-receive` recipe — Phase 3) are implemented in the reference CLI (`@tasks-md/cli`) and proven by `@tasks-md/conformance` (all 12 properties, including lease-expiry-and-steal, claim-fencing, path-scoped-enforcement, and blocked-by-unclaimable). What remains operator-side is making the generated check a *required* ruleset gate; the single-writer projection job is still a documented workflow template. See the [fleet implementation plan](docs/plans/deterministic-fleet-claiming.md). Workers need remote access to renew leases.
+> **Status.** The git-native event log, fold, claim-via-CAS, snapshot rendering, **leases + heartbeats + steal + crash-recovery fencing** (Phase 2), **log compaction**, and the **path-scoped claim gate** (`tasks check-push` + generated `tasks-claim-check.yml` + `pre-receive` recipe — Phase 3) are implemented in the reference CLI (`@tasks-md/cli`) and proven by `@tasks-md/conformance` (all 12 properties, including lease-expiry-and-steal, claim-fencing, path-scoped-enforcement, and blocked-by-unclaimable). What remains operator-side is making the generated check a *required* ruleset gate; the single-writer projection job is still a documented workflow template. See the active [`TASKS.md`](TASKS.md) queue and [`docs/plans/deterministic-fleet-claiming.md`](docs/plans/deterministic-fleet-claiming.md). Laptop/offline fleets are supported via heartbeat-renewed leases.
 
 ## Workspaces
 
-A **workspace** is a directory with repo checkouts. Workspace mode lets `tasks next` and the workspace MCP tool rank tasks across one or several workspace roots.
+A **workspace** is a directory whose immediate children are repos, each carrying its own `TASKS.md` — the common "one parent folder, many checkouts" layout. Workspace mode lets `/next-task` (and `tasks next`/`list`) aggregate and rank across every repo in a workspace, or across several workspaces on one host, instead of reading a single `./TASKS.md`.
 
 - **What is a workspace.** Any directory marked by a `.tasks-md-workspace` sentinel file, OR a directory with ≥ 2 immediate child directories that each contain a `TASKS.md`. The sentinel takes precedence.
-- **Repos within a workspace.** The picker considers immediate child directories with `.git` or `TASKS.md`, and the root when it has either marker. The repo's directory name is its identifier.
+- **Repos within a workspace.** Each immediate child directory containing a `TASKS.md` is a repo (plus the workspace root itself if it has one). The repo's directory name is its identifier.
 
 ### Multiple workspaces on one host
 
@@ -784,11 +784,11 @@ Several workspaces are declared in a per-user config at `$XDG_CONFIG_HOME/tasks-
 - `--workspace <path|name>` — one workspace.
 - `--workspaces <p1,p2,…>` — an explicit comma-separated list.
 - `--workspace-name <name>` — a configured workspace by name.
-- no flag — aggregate across **all** configured workspaces if any exist; otherwise use the current repo backend.
+- no flag — aggregate across **all** configured workspaces if any exist; otherwise fall back to single `./TASKS.md` (backwards compatible).
 
-It prints `<workspace>::<repo>:<task-id>` for the global highest-priority unblocked task; claiming and editing happen inside that repo's checkout. `tasks workspaces list|add|detect` manage the config, and the MCP tool `find_next_task_across_workspaces` exposes the same aggregation.
+It prints `<workspace>::<repo>:<task-id>` for the global highest-priority unblocked task; claiming and editing happen inside that repo's checkout. `tasks workspaces list|add|detect` manage the config, and the `task-ops` skill uses the same aggregation.
 
-**Aggregation is backend-aware.** Each repo in a workspace resolves its own backend from the supported declaration files — a markdown (`tasks-md`) repo contributes its parsed `TASKS.md`, while a `git-native` or `github-issues` repo contributes its `listOpen()` — and the picker ranks their entries together. It skips unreadable backends. Explicit blocker fields and cross-repo blocker evaluation apply to Markdown entries in this aggregation.
+**Aggregation is backend-aware.** Each repo in a workspace resolves its own backend from `.tasksmd.json` — a markdown (`tasks-md`) repo contributes its parsed `TASKS.md`, while a `git-native` or `github-issues` repo contributes its `listOpen()` — and they merge into one priority-ranked list.
 
 **Claiming is single-repo, even from a global pick.** The picker ranks globally, but a claim is written to the **selected repo's own backend** with that backend's guarantees: best-effort on a `tasks-md` repo, collision-free (git ref-CAS) on a git-native repo, issue-assignee on github-issues. Two agents that pick the same git-native task therefore cannot both win — the target repo's CAS decides. On a lost claim the agent simply re-runs the pick: the just-claimed task is now non-open and drops out, so the next-ranked task is returned (re-rank-on-loss needs no global coordinator). Cross-repo blockers are resolved by reading the aggregated set; a `tasks-md` task may carry `**Blocked by**: <repo>#<id>` / `<workspace>::<repo>#<id>`, while git-native/issues repos manage their own blocking. **Not supported:** atomic multi-repo claim/complete, a global lease spanning repos, and cross-repo generated-snapshot writes — each repo's backend owns its own state.
 
@@ -883,7 +883,7 @@ Reference TASKS.md from your AGENTS.md:
 
 ## Agent Commands
 
-Ready-made `/next-task` commands are available for [Claude Code](https://code.claude.com/docs/en/skills), [Codex](https://developers.openai.com/codex/skills), [Cursor](https://cursor.com/changelog/1-6), and [Gemini CLI](https://geminicli.com/docs/cli/custom-commands/). Each implements the full pick/target → claim → work → remove → loop cycle. See the [commands/](https://github.com/tasksmd/tasks.md/tree/main/commands) directory.
+A ready-made `next-task` skill implements the full pick/target → claim → work → remove → loop cycle. It is one plain folder that [Claude Code](https://code.claude.com/docs/en/skills), [Codex](https://developers.openai.com/codex/skills), Cursor, and Gemini CLI all load. See the [skills/](https://github.com/tasksmd/tasks.md/tree/main/skills) directory.
 
 Passing an exact task ID targets that task instead of queue-picking. For example, `/next-task standing-audit-gap-loop` looks for `**ID**: standing-audit-gap-loop`, refuses missing, duplicate, claimed, or blocked targets, and stops after the targeted task is shipped.
 
@@ -930,7 +930,6 @@ This works whether the orchestrator is a server, a CI pipeline, or a human runni
 | Standard | Relationship |
 |----------|-------------|
 | [AGENTS.md](https://agents.md/) | AGENTS.md = how to work. TASKS.md = what to work on. |
-| [MCP](https://modelcontextprotocol.io/) | The [`tasks-mcp`](packages/mcp/) server provides read/write access to TASKS.md via MCP tools. |
 | GitHub Issues / Jira | Issues track features for teams. TASKS.md tracks implementation steps for agents. A single Issue may produce multiple TASKS.md entries. |
 
 ## Design Decisions
@@ -949,15 +948,15 @@ Ordering within a section is inherently subjective — "most important P1" depen
 
 ### Isn't best-effort claiming too weak for real coordination?
 
-For file-based coordination, yes — two agents can theoretically race to claim the same task. In practice this is rare because the claim window is a single git commit. For stronger guarantees, use the [`tasks-mcp`](packages/mcp/) server as the coordination backend. The spec defines the protocol; the transport can be upgraded without changing the format.
+For file-based coordination, yes — two agents can theoretically race to claim the same task. In practice this is rare because the claim window is a single git commit. For stronger guarantees, use the git-native backend ([Fleet coordination](#fleet-coordination)). The spec defines the protocol; the transport can be upgraded without changing the format.
 
 ### Why delete completed tasks instead of marking them done?
 
 Git log is the archive by design. A `## Done` section or `[x]` marker would grow unboundedly and add noise to a file that should show only pending work. `git log -p --all -S "auth-fix"` finds any completed task instantly. This mirrors how CI pipelines work — the queue shows pending jobs, not historical runs.
 
-### Why does `commands/` use its own directory structure instead of dotfile paths?
+### Why does `skills/` use its own directory instead of dotfile paths?
 
-`commands/` is a neutral staging area that users copy from. Mirroring dotfile paths (`.claude/skills/`, `.cursor/commands/`) in the repo would imply the repo itself is a project that uses these agents, which it isn't. The directory names (`claude/`, `cursor/`, `gemini/`, etc.) are clear enough, and the README install table shows exactly where each file goes.
+`skills/` is a neutral source that users copy from. Mirroring dotfile paths (`.claude/skills/`, `.cursor/skills/`) in the repo would imply the repo itself is a project that uses these agents, which it isn't. Every agent loads the same folder, and the README install table shows where to copy it.
 
 ### Why does the complex example mix so many concepts?
 

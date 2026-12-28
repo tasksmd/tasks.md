@@ -55,18 +55,13 @@ tasks pick                         # walks P0→P3 — skips the standing-loop t
 tasks pick --json                  # same, structured output
 ```
 
-**Targeted on demand.** Pass the exact `**ID**` to `/next-task` or `pick_task`:
+**Targeted on demand.** Pass the exact `**ID**` to `/next-task`:
 
 ```bash
 /next-task standing-audit-gap-loop
 ```
 
-```text
-pick_task(task_id="standing-audit-gap-loop", agent_name="cascade")
-# returns { status: "ready" | "claimed" | "resumed", task: {...} }
-```
-
-The targeted path bypasses the priority sort and the standing-loop skip, but it still respects every other gate — claims, blockers, missing/duplicate IDs — so a stale claim or a `**Blocked**` reason still stops the run. This is pinned by `pickBestTask and standing-loop tasks` in [`packages/parser/src/index.test.ts`](../../packages/parser/src/index.test.ts) and the matching cases in `packages/cli/src/cli.test.ts` and `packages/mcp/src/tools.test.ts`.
+The targeted path bypasses the priority sort and the standing-loop skip, but it still respects every other gate — claims, blockers, missing/duplicate IDs — so a stale claim or a `**Blocked**` reason still stops the run. This is pinned by `pickBestTask and standing-loop tasks` in [`packages/parser/src/index.test.ts`](../../packages/parser/src/index.test.ts) and the matching cases in `packages/cli/src/cli.test.ts`.
 
 ## The agent's audit pass
 
@@ -119,7 +114,6 @@ When in doubt, write the audit as a normal task ("Review CLI help text against P
 | [`examples/complex-tasks.md`](../../examples/complex-tasks.md) | Includes a full standing-loop block alongside other rich-metadata tasks |
 | [`packages/parser/src/index.ts`](../../packages/parser/src/index.ts) | `pickBestTask()` skips `standing-loop`-tagged tasks during automatic selection |
 | [`packages/cli/src/cli.test.ts`](../../packages/cli/src/cli.test.ts) | Pins the CLI skip + targeted-pick contract |
-| [`packages/mcp/src/tools.test.ts`](../../packages/mcp/src/tools.test.ts) | Pins the MCP skip + targeted-pick contract |
 | [Story 08](08-rich-task-metadata.md#standing-audit-loops) | Introduces the pattern alongside the other rich-metadata fields |
 
 ## Try it yourself
@@ -144,9 +138,9 @@ cat > TASKS.md <<'EOF'
   - **Acceptance**: TASKS.md contains deduplicated tasks for every actionable
     gap, or the commit explains no gaps were found. No source files changed.
 EOF
-npx -y @tasks-md/cli pick                   # picks "Document the new pagination flag"
-npx -y @tasks-md/cli list --priority P2     # shows BOTH tasks (list does not skip standing loops)
-npx -y @tasks-md/lint TASKS.md              # exits 0 — both task shapes are valid
+npx -y @tasks-md/cli@0.10.2 pick                   # picks "Document the new pagination flag"
+npx -y @tasks-md/cli@0.10.2 list --priority P2     # shows BOTH tasks (list does not skip standing loops)
+tasks-md lint TASKS.md              # exits 0 — both task shapes are valid
 cd .. && rm -rf tmp-tasks-demo
 ```
 

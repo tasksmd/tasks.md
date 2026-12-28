@@ -11,13 +11,17 @@ learn the backend-aware default rather than a file-only one:
 ```markdown
 ## Task Management
 - Read `TASKS.md` for available work; obey any `<!-- policy: ... -->` comments.
-- Determine the backend from `.tasksmd.json` (default: file backend `tasks-md`).
+- Determine the backend from `task_backend:` in `Agentfile.yaml`, else `.tasksmd.json` (default: file backend `tasks-md`).
   - **File backend:** claim by appending `(@you)` to the task line; complete by
     removing the whole task block (history lives in git log). Best-effort.
-  - **Generated backend** (`git-native` / `github-issues`): `TASKS.md` is a
-    generated snapshot — never hand-edit it. Use `tasks claim <id>` /
-    `tasks complete <id>` / `tasks create "<title>"` (or the `tasks-mcp` tools);
-    git-native claims are collision-free with a `claimId` fencing token.
+  - **git-native backend:** `TASKS.md` is a generated snapshot — never
+    hand-edit it. Use `tasks claim <id>` / `tasks complete <id>` /
+    `tasks create "<title>"`; claims are collision-free with a `claimId`
+    fencing token.
+  - **github-issues backend:** there is no `TASKS.md`. Run `gh issue` directly:
+    list with `gh issue list --label tasks.md --state open`, claim with
+    `gh issue edit <n> --add-assignee @me`, complete by merging a PR that says
+    `Closes #<n>` (the `task-ops` skill lists every step).
 - Pick highest-priority unblocked task (P0→P3); skip others' claims and blocked tasks.
 ```
 

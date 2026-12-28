@@ -15,11 +15,8 @@ export type { Task, TaskFile, PickResult };
 
 // ── List ──
 //
-// Parity wrapper for the MCP server's `list_tasks` tool. The CLI and MCP must
-// not diverge on filtering semantics, so this function reuses the same
-// `getAllTaskIds`, `isBlocked`, and tag/priority predicates as
-// `packages/mcp/src/tools.ts:listTasksFromFiles`. Update both in lockstep when
-// changing filter behavior.
+// Filters open tasks with the parser's `getAllTaskIds`, `isBlocked`, and
+// tag/priority predicates.
 
 export interface ListTasksOptions {
   priority?: string;

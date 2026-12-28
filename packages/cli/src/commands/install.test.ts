@@ -12,15 +12,15 @@ let tempDir: string;
 let commandsDir: string;
 
 function setupCommandSources(dir: string): void {
-  const cmds = join(dir, "commands");
-  mkdirSync(join(cmds, "claude", "skills", "next-task"), { recursive: true });
-  writeFileSync(join(cmds, "claude", "skills", "next-task", "SKILL.md"), "# Claude skill\n");
-  mkdirSync(join(cmds, "codex", "skills", "next-task"), { recursive: true });
-  writeFileSync(join(cmds, "codex", "skills", "next-task", "SKILL.md"), "# Codex skill\n");
-  mkdirSync(join(cmds, "cursor"), { recursive: true });
-  writeFileSync(join(cmds, "cursor", "next-task.md"), "# Cursor\n");
-  mkdirSync(join(cmds, "gemini"), { recursive: true });
-  writeFileSync(join(cmds, "gemini", "next-task.toml"), 'description = "test"\n');
+  const skills = join(dir, "skills");
+  mkdirSync(join(skills, "next-task", "references"), { recursive: true });
+  writeFileSync(join(skills, "next-task", "SKILL.md"), "# Next task skill\n");
+  writeFileSync(join(skills, "next-task", "references", "empty-queue.md"), "# Empty queue\n");
+  mkdirSync(join(skills, "task-ops"), { recursive: true });
+  writeFileSync(join(skills, "task-ops", "SKILL.md"), "# Task ops skill\n");
+  // Not skills: a loose file and a folder without SKILL.md.
+  writeFileSync(join(skills, "README.md"), "# Skills\n");
+  mkdirSync(join(skills, "notes"), { recursive: true });
 }
 
 beforeEach(() => {
@@ -46,7 +46,7 @@ describe("installCommands", () => {
     expect(result.installed).not.toContain("codex");
 
     expect(existsSync(join(targetDir, ".claude", "skills", "next-task", "SKILL.md"))).toBe(true);
-    expect(existsSync(join(targetDir, ".cursor", "commands", "next-task.md"))).toBe(true);
+    expect(existsSync(join(targetDir, ".cursor", "skills", "next-task", "SKILL.md"))).toBe(true);
   });
 
   it("installs all agents with --all flag", () => {
@@ -71,10 +71,10 @@ describe("installCommands", () => {
 
     installCommands(targetDir, commandsDir, { all: true });
 
-    expect(existsSync(join(targetDir, ".claude", "skills", "next-task", "SKILL.md"))).toBe(true);
-    expect(existsSync(join(targetDir, ".agents", "skills", "next-task", "SKILL.md"))).toBe(true);
-    expect(existsSync(join(targetDir, ".cursor", "commands", "next-task.md"))).toBe(true);
-    expect(existsSync(join(targetDir, ".gemini", "commands", "next-task.toml"))).toBe(true);
+    for (const dir of [".claude", ".agents", ".cursor", ".gemini"]) {
+      expect(existsSync(join(targetDir, dir, "skills", "next-task", "SKILL.md"))).toBe(true);
+      expect(existsSync(join(targetDir, dir, "skills", "task-ops", "SKILL.md"))).toBe(true);
+    }
   });
 
   it("filters to a specific agent", () => {
@@ -103,7 +103,7 @@ describe("installCommands", () => {
     expect(result.installed).toHaveLength(0);
   });
 
-  it("copies directory contents for claude/codex (skill dirs)", () => {
+  it("copies whole skill folders, references included, and skips non-skills", () => {
     const targetDir = join(tempDir, "project");
     mkdirSync(targetDir);
 
@@ -112,7 +112,10 @@ describe("installCommands", () => {
       join(targetDir, ".claude", "skills", "next-task", "SKILL.md"),
       "utf-8"
     );
-    expect(content).toBe("# Claude skill\n");
+    expect(content).toBe("# Next task skill\n");
+    expect(existsSync(join(targetDir, ".claude", "skills", "next-task", "references", "empty-queue.md"))).toBe(true);
+    expect(existsSync(join(targetDir, ".claude", "skills", "README.md"))).toBe(false);
+    expect(existsSync(join(targetDir, ".claude", "skills", "notes"))).toBe(false);
   });
 });
 
@@ -127,10 +130,37 @@ describe("installPreCommitHook", () => {
     const hookPath = join(targetDir, ".git", "hooks", "pre-commit");
     expect(existsSync(hookPath)).toBe(true);
     const content = readFileSync(hookPath, "utf-8");
-    expect(content).toContain("tasks-lint");
+    expect(content).toContain("tasks-md lint");
     expect(content).toContain("# tasks-lint pre-commit hook");
 
     rmSync(targetDir, { recursive: true });
+  });
+
+  it("prints an install command only when a queue needs linting and tasks-md is missing", () => {
+    const options = { cwd: tempDir, env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } };
+    execSync("git init -q", options);
+    installPreCommitHook(tempDir);
+    const run = () => execSync(".git/hooks/pre-commit", {
+      ...options, env: { ...options.env, PATH: "/usr/bin:/bin" }, stdio: "pipe",
+    });
+    run();
+    writeFileSync(join(tempDir, "TASKS.md"), "# Tasks\n");
+    execSync("git add TASKS.md", options);
+    expect(run).toThrow(/cargo install .*tasks-md/);
+  });
+
+  it("lints staged queues together and preserves spaces in paths", () => {
+    const options = { cwd: tempDir, env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } };
+    execSync("git init -q", options);
+    installPreCommitHook(tempDir);
+    mkdirSync(join(tempDir, "other team"));
+    const queue = "# Tasks\n## P1\n- [ ] Test\n  - **ID**: shared\n";
+    writeFileSync(join(tempDir, "TASKS.md"), queue);
+    writeFileSync(join(tempDir, "other team", "TASKS.md"), queue);
+    execSync("git add TASKS.md 'other team/TASKS.md'", options);
+    expect(() => execSync(".git/hooks/pre-commit", { ...options, stdio: "pipe" })).toThrow(/duplicate ID 'shared'/);
+    writeFileSync(join(tempDir, "other team", "TASKS.md"), queue.replace("**ID**", "**Blocked by**"));
+    execSync("git add 'other team/TASKS.md' && .git/hooks/pre-commit", options);
   });
 
   it("skips when hook already has tasks-lint marker", () => {
@@ -159,7 +189,7 @@ describe("installPreCommitHook", () => {
 
     const content = readFileSync(hookPath, "utf-8");
     expect(content).toContain("echo other-hook");
-    expect(content).toContain("tasks-lint");
+    expect(content).toContain("tasks-md lint");
 
     rmSync(targetDir, { recursive: true });
   });

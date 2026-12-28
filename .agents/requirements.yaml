@@ -19,12 +19,13 @@ map.vision: VISION.md
 # scripts/metrics.sh prints the table, including gate speed.
 map.metrics: docs/metrics.md scripts/metrics.sh
 
-# User setup is the first README code block: one idempotent prompt / command
-# (npx -y @tasks-md/cli init --install) that ends with tasks doctor; the docs
-# contract check fails if that block stops naming the doctor. Contributor setup
-# is scripts/setup.sh (install, build, test, lint, hooks, doctor), linked right
-# after it and first in CONTRIBUTING.md's Quick start; its optional git-hooks
-# step warns with the fix instead of failing.
+# User setup is the first README code block: one command
+# (npx -y skills add tasksmd/tasks.md --skill '*' -y), then the agent's setup
+# skill. The docs contract check fails if that block stops installing the skills
+# or names a retired npm package. Contributor setup is scripts/setup.sh
+# (install, build, test, lint, hooks, doctor), linked from README § Installation
+# and first in CONTRIBUTING.md's Quick start; its optional git-hooks step warns
+# with the fix instead of failing.
 map.setup: README.md scripts/setup.sh CONTRIBUTING.md
 
 # Each story in docs/user-stories/NN-*.md has a Metric line that names an

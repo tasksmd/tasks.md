@@ -12,7 +12,7 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.."
 cli="node packages/cli/dist/cli.js"
-lint="node packages/lint/dist/cli.js"
+lint="cargo run --quiet --locked --manifest-path native/tasks-md/Cargo.toml -- lint"
 skill="${NEW_PROJECT_SKILL:-$HOME/.claude/skills/new-project}"
 questions=""
 status=0

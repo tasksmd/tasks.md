@@ -3,8 +3,8 @@
 //
 // Counts such as "six agents", "four packages", or "10+ repos" go stale the
 // moment an agent, package, or repo is added or removed. Canonical docs name
-// the items or link the source of truth instead (for example the generator
-// output under `commands/`, or the `packages/` directory).
+// the items or link the source of truth instead (for example the `skills/`
+// or `packages/` directory).
 //
 // A match is ALLOWED when any of these hold:
 //   • it is inside a fenced ``` code block (examples, real command output);
@@ -37,10 +37,11 @@ const ALLOWLIST_MARKER = "volatile-count-allowlist:";
 
 export function scanFiles() {
   const files = ["README.md", "CONTRIBUTING.md", "AGENTS.md", "ARCHITECTURE.md", "ROADMAP.md", "VISION.md"];
-  const commandsDir = join(ROOT, "commands");
-  if (existsSync(commandsDir)) {
-    for (const entry of readdirSync(commandsDir)) {
-      if (entry.endsWith(".md")) files.push(join("commands", entry));
+  const skillsDir = join(ROOT, "skills");
+  if (existsSync(skillsDir)) {
+    for (const entry of readdirSync(skillsDir)) {
+      if (entry === "README.md") files.push(join("skills", entry));
+      else if (existsSync(join(skillsDir, entry, "SKILL.md"))) files.push(join("skills", entry, "SKILL.md"));
     }
   }
   const userStories = join(ROOT, "docs", "user-stories");

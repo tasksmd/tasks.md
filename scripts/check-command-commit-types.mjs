@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guard: the canonical command sources (commands/*.md) must only prescribe
+// Guard: the skill sources (skills/*/SKILL.md) must only prescribe
 // commit subjects whose type is a standard Conventional Commits type.
 //
 // A command once told agents to commit as `plan: ...`, and repos that run
@@ -41,18 +41,19 @@ export function prescribedSubjects(text) {
   return found;
 }
 
-/** Errors for non-standard types in `<root>/commands/*.md`. */
+/** Errors for non-standard types in `<root>/skills/<name>/SKILL.md`. */
 export function checkCommandCommitTypes(root) {
-  const dir = join(root, "commands");
+  const dir = join(root, "skills");
   if (!existsSync(dir)) return [];
   const errors = [];
   for (const name of readdirSync(dir).sort()) {
-    if (!name.endsWith(".md") || name === "README.md") continue;
-    const text = readFileSync(join(dir, name), "utf-8");
+    const file = join(dir, name, "SKILL.md");
+    if (!existsSync(file)) continue;
+    const text = readFileSync(file, "utf-8");
     for (const { line, subject, type } of prescribedSubjects(text)) {
       if (!STANDARD_TYPES.has(type)) {
         errors.push(
-          `commands/${name}:${line}: commit subject "${subject}" uses type "${type}"; use one of ${[...STANDARD_TYPES].join(", ")}`,
+          `skills/${name}/SKILL.md:${line}: commit subject "${subject}" uses type "${type}"; use one of ${[...STANDARD_TYPES].join(", ")}`,
         );
       }
     }

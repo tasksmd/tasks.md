@@ -1,14 +1,10 @@
 # TASKS.md
 
 [![CI](https://github.com/tasksmd/tasks.md/actions/workflows/ci.yml/badge.svg)](https://github.com/tasksmd/tasks.md/actions/workflows/ci.yml)
-[![npm @tasks-md/parser](https://img.shields.io/npm/v/@tasks-md/parser?label=parser)](https://www.npmjs.com/package/@tasks-md/parser)
-[![npm @tasks-md/lint](https://img.shields.io/npm/v/@tasks-md/lint?label=lint)](https://www.npmjs.com/package/@tasks-md/lint)
-[![npm @tasks-md/cli](https://img.shields.io/npm/v/@tasks-md/cli?label=cli)](https://www.npmjs.com/package/@tasks-md/cli)
-[![npm tasks-mcp](https://img.shields.io/npm/v/tasks-mcp?label=mcp)](https://www.npmjs.com/package/tasks-mcp)
 
 A lightweight spec for AI agent task queues — the companion to [AGENTS.md](https://agents.md/).
 
-**[Website](https://tasksmd.github.io/tasks.md/)** · **[Spec](spec.md)** · **[Examples](examples/)** · **[MCP Server](packages/mcp/)** · **[Linter](packages/lint/)**
+**[Website](https://tasksmd.github.io/tasks.md/)** · **[Spec](spec.md)** · **[Examples](examples/)** · **[Skills](skills/)** · **[Linter](native/tasks-md/)**
 
 AGENTS.md tells agents *how* to work. TASKS.md tells them *what* to work on.
 
@@ -17,31 +13,20 @@ The product is the **task template**: a title, a priority, and fields such as `I
 **Who it is for:** developers and teams who let AI coding agents pick up work from a queue in the repo, alone or as a fleet.
 **Documentation:** the [documentation map](docs/README.md) lists every doc by question. Contributors and coding agents: read [`AGENTS.md`](AGENTS.md) first.
 
-Set it up with your agent. Paste this prompt into Claude Code, Cursor, Codex, or Gemini CLI:
-
-```text
-Set up tasks.md in this repo by following
-https://github.com/tasksmd/tasks.md/blob/main/INSTALL.md
-(it runs `npx -y @tasks-md/cli init --install`, installs your own /next-task
-command, and verifies with `npx -y @tasks-md/lint TASKS.md` and
-`npx -y @tasks-md/cli doctor`). Ask me whether I want to use tasks.md or
-contribute to it, fix each failing doctor line, and tell me what you did.
-If Node isn't available, write the files directly from
-https://github.com/tasksmd/tasks.md.
-```
-
-No agent? Run this one line. It is safe to rerun and ends with the doctor:
+Install the skills. Run this in your repo (it needs Node.js):
 
 ```bash
-npx -y @tasks-md/cli init --install && npx -y @tasks-md/cli doctor
+npx -y skills add tasksmd/tasks.md --skill '*' -y
 ```
+
+Then tell your agent: `Set up tasks.md in this repo.` The `setup` skill writes `TASKS.md` and the `AGENTS.md` section, then checks them. The command uses the open [`skills`](https://github.com/vercel-labs/skills) installer and covers Claude Code, Codex, Cursor, Gemini CLI, and others. `skills` is a Vercel tool that sends usage data; put `DISABLE_TELEMETRY=1` before the command to turn that off. No Node.js? [Copy the folders](#installation).
 
 ## Use cases
 
 - **Keep a backlog for your coding agent** — write ideas down as they come; the agent picks the next one with `/next-task`.
 - **Run a fleet of agents on one queue** — the git-native backend lets many agents claim tasks without taking the same one twice.
-- **Keep tasks in GitHub issues instead of a file** — declare `task_backend: github-issues` in `Agentfile.yaml`; `tasks migrate --to github-issues` moves the queue, and the linter stops a second source from coming back.
-- **Pull work in from an issue tracker** — `tasks sync github|jira|linear` turns issues into queue tasks.
+- **Keep tasks in GitHub issues instead of a file** — declare `task_backend: github-issues` in `Agentfile.yaml`; your agent files each task with `gh issue create`, and the linter stops a second source from coming back.
+- **Pull work in from an issue tracker** — `npx -y @tasks-md/cli@0.10.2 sync github|jira|linear` turns issues into queue tasks.
 - **Check a queue in CI** — the linter and GitHub Action catch broken queues on every push.
 - **One queue across many repos** — workspaces let an agent pick the best task across all of them.
 
@@ -50,8 +35,6 @@ npx -y @tasks-md/cli init --install && npx -y @tasks-md/cli doctor
 If tasks.md saves you time, you can [sponsor its author on GitHub](https://github.com/sponsors/fyodoriv). It keeps the work going.
 
 ## Features
-
-[Compare features by usefulness and attention](docs/feature-guide.md).
 
 - **One Markdown file** any agent or human reads and writes — no accounts, no API, no server, works offline.
 - **In your editor, in git** — add a task without leaving your IDE; every change is version-controlled next to the code.
@@ -99,21 +82,33 @@ xychart-beta
 
 ## Installation
 
-Two ways to add TASKS.md to a repo. Both are idempotent — safe to re-run, they merge and never clobber.
+1. **Install the skills.** Run this in your repo. It is safe to rerun.
 
-### 1. Give your agent the prompt
+   ```bash
+   npx -y skills add tasksmd/tasks.md --skill '*' -y
+   ```
 
-The prompt at the top of this page works in any agent (Claude Code, Cursor, Codex, Gemini CLI). It scaffolds the queue, wires up `AGENTS.md`, installs the agent's own `/next-task` command, verifies, and reports back. The agent follows [INSTALL.md](INSTALL.md). The same steps ship as a `/setup` command for every supported agent — see [`commands/setup.md`](commands/setup.md).
+   Without Node.js, copy the folders with git:
 
-### 2. Or run this single command
+   ```bash
+   d=$(mktemp -d) && git clone -q --depth 1 https://github.com/tasksmd/tasks.md "$d"
+   mkdir -p .claude/skills && for s in "$d"/skills/*/; do cp -r "${s%/}" .claude/skills/; done
+   ```
 
-```bash
-npx @tasks-md/cli init --install
-```
+   Use `.agents/skills`, `.cursor/skills`, or `.gemini/skills` for other agents.
 
-Creates `TASKS.md`, adds (or creates) a `## Task Management` section in `AGENTS.md`, installs the `/next-task` command for every agent it detects in the repo, and ends by running `tasks doctor`, which prints a `fix:` command under any problem. Drop the `npx` prefix after a global `npm install -g @tasks-md/cli`. Running a **fleet** — a team of machines each driving parallel agents on one queue? Also run `tasks fleet init` to switch to the collision-free [git-native backend](spec.md#fleet-coordination).
+2. **Set up the queue.** Tell your agent `Set up tasks.md in this repo.` It follows [`skills/setup/SKILL.md`](skills/setup/SKILL.md).
 
-Working on tasks.md itself? `bash scripts/setup.sh` installs, builds, tests, and lints this repo, then runs `tasks doctor` ([CONTRIBUTING.md](CONTRIBUTING.md)).
+3. **Add the checker** (optional, macOS or Linux with Homebrew):
+
+   ```bash
+   brew install fyodoriv/tap/tasks-md
+   tasks-md lint TASKS.md
+   ```
+
+**The `tasks` CLI gets no more updates.** Its npm packages are retired. Version 0.10.2 stays available: `npx -y @tasks-md/cli@0.10.2 <command>`. Where this README says `tasks <command>`, it means that. The skills now do the setup and the task operations. 0.10.2 has no `migrate --to github-issues`.
+
+Working on tasks.md itself? `bash scripts/setup.sh` installs, builds, tests, and lints this repo ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## What a TASKS.md looks like
 
@@ -168,7 +163,7 @@ In the default file backend the file *is* the surface, so hand-editing `TASKS.md
 
 ## Worked example: first 10 minutes
 
-Nine commands take a fresh repo from zero to a queue an agent can pick from. Output snippets below are real (`tasks` here is `npx -y @tasks-md/cli` — `npm install -g @tasks-md/cli` once to drop the `npx -y` prefix).
+These steps take a fresh repo to a queue an agent can pick from. The `pick`, `stats`, and `diff` steps use the CLI at 0.10.2, which gets no more updates.
 
 1. **Bootstrap a project.**
    ```bash
@@ -176,16 +171,12 @@ Nine commands take a fresh repo from zero to a queue an agent can pick from. Out
    echo "# README" > README.md && git add README.md && git commit -m "feat: init"
    ```
 
-2. **Scaffold the queue** — `tasks init` writes `TASKS.md` and creates (or updates) a `## Task Management` section in `AGENTS.md`.
+2. **Install the skills.**
    ```bash
-   npx -y @tasks-md/cli init
+   npx -y skills add tasksmd/tasks.md --skill '*' -y
    ```
-   Prints `✓ Created TASKS.md` and `✓ Created AGENTS.md with Task Management section`.
 
-3. **Install the `/next-task` command for your agent** — auto-detects from agent dirs (`.claude/`, `.cursor/`, `.agents/`, etc.). See [story 3 → Auto-detect algorithm](docs/user-stories/03-agents-work-through-queue.md#auto-detect-algorithm) for the full table.
-   ```bash
-   npx -y @tasks-md/cli install
-   ```
+3. **Set up the queue.** Tell your agent `Set up tasks.md in this repo.` It writes `TASKS.md` and a `## Task Management` section in `AGENTS.md`.
 
 4. **Edit `TASKS.md`** — paste these two tasks under the existing priority headings:
    ```markdown
@@ -203,7 +194,7 @@ Nine commands take a fresh repo from zero to a queue an agent can pick from. Out
 
 5. **Pick the next task** — read-only inspection of what `/next-task` would claim.
    ```bash
-   npx -y @tasks-md/cli pick
+   npx -y @tasks-md/cli@0.10.2 pick
    ```
    ```
    Picked "Fix the crash on startup" (P0)
@@ -216,12 +207,13 @@ Nine commands take a fresh repo from zero to a queue an agent can pick from. Out
 
 6. **Validate the queue against the spec.**
    ```bash
-   npx -y @tasks-md/lint TASKS.md     # → Checked 1 file(s), found 0 error(s)
+   brew install fyodoriv/tap/tasks-md
+   tasks-md lint TASKS.md     # → Checked 1 file(s), found 0 error(s)
    ```
 
 7. **Check queue health.**
    ```bash
-   npx -y @tasks-md/cli stats
+   npx -y @tasks-md/cli@0.10.2 stats
    ```
    ```
    📋 Queue Overview
@@ -234,7 +226,7 @@ Nine commands take a fresh repo from zero to a queue an agent can pick from. Out
    ```bash
    git add TASKS.md && git commit -m "chore: queue 2 items"
    echo "- [ ] Update README" >> TASKS.md
-   npx -y @tasks-md/cli diff           # → ➕ Added (1): Update README
+   npx -y @tasks-md/cli@0.10.2 diff           # → ➕ Added (1): Update README
    ```
 
 9. **Run the autonomous loop** — `/next-task` from inside your agent picks, claims, works, removes, and repeats. See [story 3](docs/user-stories/03-agents-work-through-queue.md) for the precise picking algorithm. See [story 6](docs/user-stories/06-issue-tracker-flows-to-agents.md) when you want issues from GitHub / Jira / Linear feeding the queue automatically.
@@ -306,16 +298,17 @@ See the [full specification](spec.md) for all rules and edge cases.
 
 ## Backends
 
-`TASKS.md` (local markdown) is the default, zero-infra backend. The task template can live in another **backend**. Operations and filters vary by backend and tool. A repo declares exactly one: `task_backend:` in `Agentfile.yaml` (or `.agents/tasks.config.yaml`, or `backend` in `.tasksmd.json`). Two declarations that disagree, or tasks left in `TASKS.md` under an issue backend, fail `tasks-lint` ([`spec.md` § Task backends](spec.md#task-backends)):
+`TASKS.md` (local markdown) is the default, zero-infra backend. The same task template, parser, CLI, and skills can target another **backend**. A repo declares exactly one: `task_backend:` in `Agentfile.yaml` (or `.agents/tasks.config.yaml`, or `backend` in `.tasksmd.json`). Two declarations that disagree, or tasks left in `TASKS.md` under an issue backend, fail `tasks-md lint` ([`spec.md` § Task backends](spec.md#task-backends)):
 
 | Backend | Capability | Use it when |
 |---|---|---|
 | **File** (`tasks-md`, default) | spec-compatible, offline, **human-editable** `TASKS.md`, best-effort claims | solo or offline — the zero-setup default |
 | **Git-native** (recommended for shared repos) | spec-compatible, **collision-free** claims via git ref compare-and-swap; `TASKS.md` becomes a generated snapshot | **more than one writer**: a multi-contributor project, or a fleet of machines each running parallel agents on one queue ([Fleet coordination](spec.md#fleet-coordination)). Run `tasks fleet init` |
-| **GitHub Issues** | spec-compatible, infra-required (a tracker); the template is the issue body, priority is a `priority/P*` label | a team already living in GitHub Issues, or parallel agents that keep conflicting on one file. Move a queue with `tasks migrate --to github-issues` |
+| **GitHub Issues** | spec-compatible, infra-required (a tracker); the template is the issue body, priority is a `priority/P*` label | a team already living in GitHub Issues, or parallel agents that keep conflicting on one file. To move a queue, your agent files each task with `gh issue create` |
 | **Jira** | template mapping and declaration only (no live client yet); `tasks sync jira` reads tickets | a team whose work lives in Jira |
+| **Atomic queue / MCP broker** | server-backed | only where that infra already exists |
 
-"Collision-free" means no two agents ever hold the same task at once — not a globally reproducible race winner; only the *fold of the log* is reproducible. Move an existing file queue to git-native with the **`/migrate` command** (or `tasks migrate --apply` then `tasks fleet init`) — it imports your current `TASKS.md` into the log first, so no task is lost. The portable layer is the spec; the coordination is borrowed. **This repo keeps its own tasks in GitHub issues** (`task_backend: github-issues`): parallel agent sessions conflicted on one file, so the owner moved the queue with `tasks migrate --to github-issues`.
+"Collision-free" means no two agents ever hold the same task at once — not a globally reproducible race winner; only the *fold of the log* is reproducible. Move an existing file queue to git-native with the **`/migrate` command** (or `tasks migrate --apply` then `tasks fleet init`) — it imports your current `TASKS.md` into the log first, so no task is lost. The portable layer is the spec; the coordination is borrowed. **This repo keeps its own tasks in GitHub issues** (`task_backend: github-issues`): parallel agent sessions conflicted on one file, so the owner moved the queue to issues.
 
 **Writing your own backend?** Any backend works behind the same surface if it passes the capability-scoped [`@tasks-md/conformance`](packages/conformance/) suite — implement a `ConformanceTarget`, run it, and publish the JSON report. tasks.md is not a backend registry; you self-certify which compatibility classes (file / operation / collision-free) you support.
 
@@ -331,7 +324,7 @@ tasks workspaces list --json                    # configured + detected, for scr
 tasks next                                      # no flag → aggregate all configured
 ```
 
-Declared workspaces live in `~/.config/tasks-md/workspaces.json`; once configured, plain `tasks next` aggregates across them and prints `<workspace>::<repo>:<task-id>`. Tasks can depend across repos (`**Blocked by**: api#fix`) or across workspaces (`**Blocked by**: work::api#fix`). With no config and no flag, `tasks next` uses the current repo backend. Workspace picks can skip a repo whose backend cannot be read. See [`spec.md` § Workspaces](spec.md#workspaces).
+Declared workspaces live in `~/.config/tasks-md/workspaces.json`; once configured, plain `tasks next` aggregates across them and prints `<workspace>::<repo>:<task-id>`. Tasks can depend across repos (`**Blocked by**: api#fix`) or across workspaces (`**Blocked by**: work::api#fix`). With no config and no flag, `tasks next` reads the local `./TASKS.md` as before. See [`spec.md` § Workspaces](spec.md#workspaces).
 
 ## Examples
 
@@ -348,26 +341,24 @@ Declared workspaces live in `~/.config/tasks-md/workspaces.json`; once configure
 
 The most useful thing about TASKS.md is a single command: "pick the next task and do it." Install the command for your agent. Then type `/next-task` to start an autonomous work loop, or `/next-task <task-id>` to work one exact task.
 
-The shared command currently uses file-oriented task discovery. For a GitHub Issues queue, use `tasks pick`, `tasks list`, or the tracker directly for pickup.
-
 ### Install
 
-Auto-detect your agents and install the command:
+Install the skills for your agents:
 
 ```bash
-npx @tasks-md/cli install
+npx -y skills add tasksmd/tasks.md --skill '*' -y
 ```
 
 Or copy manually into your project (commit it so your team gets it too):
 
 | Agent | Install |
 |-------|---------|
-| Claude Code | `cp -r commands/claude/skills/next-task .claude/skills/` |
-| Codex | `cp -r commands/codex/skills/next-task .agents/skills/` |
-| Cursor | `cp commands/cursor/next-task.md .cursor/commands/` |
-| Gemini CLI | `cp commands/gemini/next-task.toml .gemini/commands/` |
+| Claude Code | `cp -r skills/* .claude/skills/` |
+| Codex | `cp -r skills/* .agents/skills/` |
+| Cursor | `cp -r skills/* .cursor/skills/` |
+| Gemini CLI | `cp -r skills/* .gemini/skills/` |
 
-All paths are **project-local** (inside your repo). See [commands/](commands/) for source files and format details.
+All paths are **project-local** (inside your repo). Every agent gets the same plain folders; see [skills/](skills/) for what each skill does.
 
 Windsurf and Devin variants were removed on 2026-10-08.
 
@@ -402,7 +393,7 @@ When you type `/next-task` or `/next-task <task-id>`, the agent runs this flow:
 10. **Refuse forbidden work** — Before claiming, checks whether the task needs a blocked-by-default action. Examples: posting in Slack / Teams / Discord, creating or commenting on Jira or GitHub issues, publishing packages, sending emails, pushing to protected branches. If so, adds `**Blocked**: <reason>` to the task with a short code like `needs-user-approval` and moves on. In targeted mode, it stops after committing the block. Opening pull requests with `gh pr create`, reading dashboards, and local-only actions stay allowed by default.
 11. **Enrich blocked tasks** — When every remaining task is blocked and none has been enriched in the last 7 days, spends the turn on read-only research. Reads the task's `**Files**:`, greps the codebase for related terms, drafts the exact Slack/Jira/PR-review text when applicable, and appends findings to the task's `**Research**:` field (plus `**Files**:` / `**Acceptance**:` when warranted). Stamps `**Last-enriched**: YYYY-MM-DD` so future sessions can tell how fresh the notes are. Never touches `**Blocked**:` or `**Blocked by**:` — enrichment leaves context behind, it doesn't unblock.
 12. **Plan and validate** — For non-trivial tasks (everything except single-file <30-minute obvious fixes), writes a plan to `docs/plans/<task-id>.md` from `docs/templates/plan-template.md`, then launches a reviewer subagent (`reviewer` profile, fallback `qa-engineer` → `researcher`) to validate it. The plan starts with the user outcome, alternatives, and source-backed facts; its numbered work states why, dependencies, acceptance evidence, and exact verification. Cross-system work defines its boundary contract first, including a versioned `HostBootstrapPayload` when an embedded surface receives host context. The subagent reads the plan + the files in `**Files**:` + project docs and appends a `## Reviewer verdict` block. Only when the verdict is `approved` does work proceed; `needs-revision` triggers up to 3 revision cycles; `reject` halts and reports to the operator. Trivial fixes skip planning
-13. **Claim** — File backend: appends `(@agent-id)` to the task line so other agents skip it. Git-native uses `tasks claim <id>` for atomic claims. GitHub Issues uses assignment through tracker-aware tools
+13. **Claim** — File backend: appends `(@agent-id)` to the task line so other agents skip it. Generated backend (git-native / issues): runs `tasks claim <id>` (collision-free)
 14. **Work** — Reads the task's metadata, checks AGENTS.md for project conventions, makes changes, runs tests
 15. **Scout** — While working, actively looks for bugs, missing tests, stale docs, and other gaps in code it touches. It records them as new tasks in TASKS.md, so the queue grows smarter with every completed task
 16. **Complete** — File backend: removes the entire task block from TASKS.md; generated backend: runs `tasks complete <id>`. Then commits and pushes
@@ -436,60 +427,55 @@ You're always adding to the queue. The agent is always draining it. This is the 
 
 ### CLI
 
-The [`@tasks-md/cli`](packages/cli/) provides task queue management — pick tasks, lint files, sync from issue trackers, and install agent commands.
+The [`@tasks-md/cli`](packages/cli/) provides task queue management — pick tasks, lint files, sync from issue trackers, and install agent commands. Its npm package gets no more updates; 0.10.2 stays available as `npx -y @tasks-md/cli@0.10.2 <command>`. `tasks telemetry` is not in that version.
 
 | Command | What it does |
 |---------|-------------|
 | `tasks init` | Scaffold TASKS.md + AGENTS.md in the current repo |
-| `tasks install` | Install `/next-task` for detected agents (Claude Code, Cursor, Codex, etc.) |
+| `tasks install` | Install the task skills for detected agents (Claude Code, Cursor, Codex, etc.) |
 | `tasks pick` | Pick the highest-priority unblocked, unclaimed, non-standing-loop task (`--json` for scripts) |
-| `tasks list` | List every task matching filters — CLI counterpart of MCP `list_tasks` (`--json` for scripts) |
+| `tasks list` | List every task matching filters (`--json` for scripts) |
 | `tasks watch` | Watch TASKS.md files and auto-lint on save (`--fix` auto-corrects on save) |
 | `tasks stats` | Show queue overview and throughput from git history (`--json` for scripts) |
 | `tasks diff` | Show queue changes since a git ref (`--json` for scripts) |
 | `tasks sync <provider>` | Sync issues from `github`, `jira`, or `linear` |
-| `tasks generate-commands` | Regenerate agent command variants from canonical sources |
 | `tasks telemetry` | Anonymous usage counts: `status`, `on`, `off`, `send --dry-run` ([what is sent](docs/observability.md#field-telemetry)) |
 
 Quick examples:
 
 ```bash
-npx @tasks-md/cli pick                          # pick highest-priority unblocked non-standing task
-npx @tasks-md/cli list --unclaimed --unblocked  # list every pickable task
-npx @tasks-md/cli stats                         # queue overview and throughput
-npx @tasks-md/lint TASKS.md                     # validate against spec (separate package)
-npx @tasks-md/cli sync github --merge           # sync GitHub Issues into TASKS.md
+npx -y @tasks-md/cli@0.10.2 pick                          # pick highest-priority unblocked non-standing task
+npx -y @tasks-md/cli@0.10.2 list --unclaimed --unblocked  # list every pickable task
+npx -y @tasks-md/cli@0.10.2 stats                         # queue overview and throughput
+tasks-md lint TASKS.md                     # validate against spec (native binary)
+npx -y @tasks-md/cli@0.10.2 sync github --merge           # sync GitHub Issues into TASKS.md
 ```
 
-Run `npx @tasks-md/cli <command> --help` for full options on any command.
+Run `npx -y @tasks-md/cli@0.10.2 <command> --help` for full options on any command.
 
-### MCP Server
+### Task operations in skills
 
-The [`tasks-mcp`](packages/mcp/) server lets any MCP-compatible agent manage TASKS.md files programmatically — list, pick, target exact IDs, claim, unclaim, complete, and add tasks without file parsing.
+The [`task-ops`](skills/task-ops/SKILL.md) skill runs one task operation — list, pick, claim, release, complete, add, enrich — on the backend the repo declares. On the file and git-native backends it calls the `tasks` CLI. On GitHub issues it runs `gh issue` directly, for example `gh issue edit <n> --add-assignee @me` to claim. It replaces the old `tasks-mcp` server; the published npm package stays as it is but gets no new releases.
 
-Use `pick_task` for both queue mode and targeted mode. With no `task_id`, it walks P0→P3 and returns the best unblocked, unclaimed task using the same auto-pick rules as the CLI, including skipping `standing-loop` tasks. With `task_id`, it bypasses queue ordering, looks for one exact `**ID**`, and returns a structured status for `missing`, `duplicate`, `already_claimed`, `blocked`, `ready`, `resumed`, or `claimed`. Pass `agent_name` to claim an actionable target or resume a target already claimed by that same agent.
+### Issue body check
 
-This composes with `/next-task <task-id>` and standing loops like `standing-audit-gap-loop` without custom file parsing.
+On the GitHub Issues backend a task is an issue. The **Task** Issue Form (`.github/ISSUE_TEMPLATE/task.yml`) asks for the five pre-registration fields. The native [`tasks-md`](native/tasks-md/) binary checks a body offline, so an agent can reject an incomplete task before `gh issue create`:
 
-```json
-{
-  "mcpServers": {
-    "tasks": {
-      "command": "npx",
-      "args": ["tasks-mcp"]
-    }
-  }
-}
+```bash
+tasks-md check-issue body.md                                   # exit 0: all five fields filled
+gh issue view 12 --json body --jq .body | tasks-md check-issue - # exit 1: prints missing or blank fields
 ```
 
 ### Linter
 
-The [`@tasks-md/lint`](packages/lint/) CLI validates TASKS.md files against the spec — checks structure, priority ordering, ID format, duplicate IDs, dangling blocker references, and tag casing. Directory targets include direct `.md` files and nested `TASKS.md` files for monorepos.
+For file checks, `tasks watch` and generated hooks, install [the native binary](native/tasks-md/) and run `tasks-md lint TASKS.md`. New hooks print the install command if the binary is missing. If a file is read-only, `tasks watch --fix` reports the error and keeps watching. The `lint-tasks` skill passes all queues together to catch duplicate IDs across files.
+
+The native linter checks structure, priority ordering, ID format, duplicate IDs and dangling blocker references. Directory targets include direct `.md` files and nested `TASKS.md` files for monorepos.
 
 ```bash
-npx @tasks-md/lint TASKS.md           # lint one file
-npx @tasks-md/lint TASKS.md examples/ # lint multiple files/directories
-npx @tasks-md/lint --fix TASKS.md     # auto-fix (removes completed tasks)
+tasks-md lint TASKS.md           # lint one file
+tasks-md lint TASKS.md examples/ # lint multiple files/directories
+tasks-md lint --fix TASKS.md     # auto-fix (removes completed tasks)
 ```
 
 ### GitHub Action
@@ -500,7 +486,8 @@ Add one line to your CI workflow to validate TASKS.md on every push:
 - uses: tasksmd/tasks.md/.github/actions/lint@main
 ```
 
-See [.github/actions/lint/](.github/actions/lint/) for options.
+The action and reusable workflow take literal files or directories in `paths`.
+Use `require-prereg: true` to check pre-registration fields. See the [action inputs](.github/actions/lint/) for examples.
 
 ## FAQ
 
@@ -520,13 +507,21 @@ Key differences:
 | **Agent can write** | Needs API client + auth | Append to a file |
 | **Git-native** | Separate system | Same repo, same PR |
 
-A tracker can hold the active queue or feed a file-backed workflow. The same task template carries the context an agent needs. For a tool-by-tool breakdown (Backlog.md, Taskwarrior, agent-native to-do lists, AGENTS.md, and more), see [`docs/competitors/`](docs/competitors/).
+They complement each other — one Jira ticket or GitHub Issue often becomes multiple TASKS.md entries. Use the tracker for *what* to build; use TASKS.md for *how* the agent builds it. For a tool-by-tool breakdown (Backlog.md, Taskwarrior, agent-native to-do lists, AGENTS.md, and more), see [`docs/competitors/`](docs/competitors/).
 
 ### Can I use TASKS.md alongside Jira / GitHub Issues?
 
-Choose one active queue source per repo. With the GitHub Issues backend, the issue body is the task template. With the file backend, use Markdown for the queue and optionally import upstream work with `tasks sync github`, `tasks sync jira`, or `tasks sync linear`. Keep upstream closure and recurring sync in mind.
+Absolutely — that's the expected setup for teams. The issue tracker is your source of truth for product work. When you pick up an issue, break it into implementation steps in TASKS.md and let the agent execute them. The agent doesn't need access to your tracker; it just needs the file.
 
-See the [backend guide](docs/feature-guide.md#choose-one-queue-source-per-repo) and the [tracker import walkthrough](docs/user-stories/06-issue-tracker-flows-to-agents.md).
+```markdown
+## P1
+
+- [ ] Implement user profile page (PROJ-142)
+  - **Details**: See Jira PROJ-142 for designs. Build the profile
+    page with avatar, bio, and settings link.
+  - **Files**: `src/pages/profile.tsx`, `src/api/user.ts`
+  - **Acceptance**: Page renders, matches Figma, tests pass
+```
 
 ### Why not TODO.md?
 
@@ -582,7 +577,7 @@ A **fleet** is a team of machines, each running parallel agents. For a fleet tha
 
 No. Remove them. Git log is your history.
 
-Keeping completed tasks in the file adds noise and makes it harder for agents to scan the queue. The spec enforces this — `@tasks-md/lint` will flag checked-off tasks as errors.
+Keeping completed tasks in the file adds noise and makes it harder for agents to scan the queue. The spec enforces this — `tasks-md lint` will flag checked-off tasks as errors.
 
 ### How does TASKS.md relate to AGENTS.md?
 
@@ -598,64 +593,15 @@ They're companions. AGENTS.md tells agents how your project works (build command
 
 ## Releasing
 
-All npm packages in [`packages/`](packages/) share a single version and are published together:
-
-| Package | npm |
-|---------|-----|
-| [`@tasks-md/parser`](packages/parser/) | [![npm](https://img.shields.io/npm/v/@tasks-md/parser)](https://www.npmjs.com/package/@tasks-md/parser) |
-| [`@tasks-md/lint`](packages/lint/) | [![npm](https://img.shields.io/npm/v/@tasks-md/lint)](https://www.npmjs.com/package/@tasks-md/lint) |
-| [`@tasks-md/cli`](packages/cli/) | [![npm](https://img.shields.io/npm/v/@tasks-md/cli)](https://www.npmjs.com/package/@tasks-md/cli) |
-| [`tasks-mcp`](packages/mcp/) | [![npm](https://img.shields.io/npm/v/tasks-mcp)](https://www.npmjs.com/package/tasks-mcp) |
-
-### How to release
-
-1. Bump all package versions in a PR (`bash scripts/sync-versions.sh 0.3.1`) and merge it
-2. Go to [GitHub Releases → New](https://github.com/tasksmd/tasks.md/releases/new)
-3. Create a new tag with a `v` prefix (e.g. `v0.3.1`) targeting `main`
-4. Add release notes (GitHub can auto-generate them)
-5. Click **Publish release**
-
-Or from the CLI:
-
-```bash
-gh release create v0.3.1 --generate-notes
-```
-
-The [publish workflow](.github/workflows/publish.yml) runs automatically and:
-1. Checks that all `package.json` versions match the tag (it stops before publishing if they don't)
-2. Builds and runs the full test suite
-3. Publishes every package to npm in dependency order
-
-The workflow never pushes to `main`, because the `main` rulesets reject direct pushes.
-
-### Setup (one-time)
-
-The workflow publishes through npm [Trusted Publishing](https://docs.npmjs.com/trusted-publishers) (GitHub OIDC). There is no `NPM_TOKEN` secret. The owner sets the trust rule for every package once, in a real terminal:
-
-```bash
-npm login
-bash scripts/setup-npm-trusted-publishing.sh
-```
-
-Agents may cut a release without asking only when every check in [docs/release-and-ci.md § Autonomous release](docs/release-and-ci.md#autonomous-release) holds.
-
-### Manual publishing
-
-Owner-only fallback when the workflow cannot run (agents never publish from a laptop):
-
-```bash
-npm login                          # authenticate once (2FA)
-scripts/sync-versions.sh 0.3.1    # bump all package versions
-scripts/publish-all.sh             # publish in dependency order (requires OTP)
-```
+A release is a GitHub release with notes. Nothing goes to npm. See [docs/release-and-ci.md § Release](docs/release-and-ci.md#release).
 
 ## Contributing
 
-Find work in [GitHub Issues](https://github.com/tasksmd/tasks.md/issues?q=is%3Aopen+label%3Atasks.md) and see [CONTRIBUTING.md](CONTRIBUTING.md) for ways to help.
+We track work in [GitHub issues](https://github.com/tasksmd/tasks.md/issues?q=is%3Aissue+label%3Atasks.md). Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md):
 
 - Improve the [specification](spec.md)
 - Add [examples](examples/) for your stack
-- Add or improve [agent commands](commands/) for your tool
+- Add or improve [agent skills](skills/) for your tool
 - Report bugs or suggest features via [GitHub Issues](https://github.com/tasksmd/tasks.md/issues)
 
 This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).

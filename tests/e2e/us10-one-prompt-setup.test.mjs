@@ -1,5 +1,5 @@
 // US10 One-prompt setup: the CLI steps the /setup prompt runs are idempotent and verified.
-// Story: docs/user-stories/10-one-prompt-setup.md (prompt: commands/setup.md)
+// Story: docs/user-stories/10-one-prompt-setup.md (prompt: skills/setup/SKILL.md)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";

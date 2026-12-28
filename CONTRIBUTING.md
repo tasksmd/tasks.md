@@ -1,7 +1,8 @@
 # Contributing to TASKS.md
 
 Thanks for your interest in TASKS.md. This repo defines the TASKS.md format
-and ships a small set of tools (`parser`, `lint`, `mcp`, `cli`) that make
+and ships a small set of tools (`parser`, `lint`, `cli`, and the agent skills in
+[`skills/`](skills/)) that make
 the format useful for humans and AI agents.
 
 This is a small personal open-source project. Contributions of all sizes
@@ -22,19 +23,15 @@ git clone https://github.com/tasksmd/tasks.md.git && cd tasks.md && bash scripts
 `npm test`, and `npm run lint`, installs the git hooks, and ends with
 `tasks doctor`. It is safe to re-run and needs no sudo.
 
-This is an npm workspace. Each package lives under `packages/`:
+The [native linter](native/tasks-md/) needs stable Rust and Cargo. The TypeScript tools use an npm workspace. Each package lives under `packages/`:
 
 | Package             | Purpose                                             |
 |---------------------|-----------------------------------------------------|
 | `@tasks-md/parser`  | Parse TASKS.md files into structured tasks          |
-| `@tasks-md/lint`    | Validate TASKS.md files against the spec            |
 | `@tasks-md/cli`     | `tasks` command for everyday queue management       |
-| `tasks-mcp`         | MCP server exposing TASKS.md to AI agents           |
 
 The canonical format lives in [`spec.md`](spec.md); examples live in
 [`examples/`](examples/).
-
-The [feature guide](docs/feature-guide.md) links user benefits to the matching reference and behavior checks.
 
 ## The verify gate
 
@@ -47,7 +44,7 @@ time goes to `.metrics/events.jsonl`. The commands it wraps are:
 npm run build
 npm test
 npm run lint
-npx -y @tasks-md/lint TASKS.md
+tasks-md lint TASKS.md
 ```
 
 Every task in the queue needs the five rule-#9 fields (Hypothesis,
@@ -116,29 +113,8 @@ reference the relevant section.
 
 ## Releasing (maintainers only)
 
-Releases ship the npm packages under `packages/` — `@tasks-md/parser`, `@tasks-md/lint`,
-`@tasks-md/cli`, and `tasks-mcp` — from a single GitHub release tag.
-
-The flow:
-
-1. **Create a GitHub release** with a `vX.Y.Z` tag from the [Releases page](https://github.com/tasksmd/tasks.md/releases). The tag name is the source of truth for the version — `scripts/sync-versions.sh` rewrites every `packages/*/package.json` to match.
-2. **The `Publish to npm` workflow runs automatically** ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)). It installs, builds, runs the full test suite, then publishes any package whose `version` isn't already on npm.
-3. **No `NPM_TOKEN` secret is required.** The workflow uses [npm Trusted Publishers](https://docs.npmjs.com/trusted-publishers) — npm verifies the GitHub Actions OIDC token against the publisher rule configured per-package on npmjs.com.
-4. **Every published artifact carries a [provenance attestation](https://docs.npmjs.com/generating-provenance-statements)** (`npm publish --provenance`). Consumers can verify it with `npm audit signatures`.
-
-### One-time Trusted Publisher setup (per package)
-
-For each package under `packages/`, on npmjs.com:
-
-1. Open the package page → **Settings** → **Publishing access**.
-2. Under **Trusted Publishers**, click **Add a trusted publisher**.
-3. Fill in:
-   - **Repository**: `tasksmd/tasks.md`
-   - **Workflow filename**: `publish.yml`
-   - **Environment**: *(leave blank — the workflow runs on the `release` event, not in a named environment)*
-4. Save.
-
-Once configured, the publish workflow needs no secrets to publish that package. To rotate or revoke, edit the Trusted Publisher rule on npmjs.com — no GitHub repo changes required.
+A release is a tag and GitHub release notes. Nothing goes to npm. Follow
+[docs/release-and-ci.md § Release](docs/release-and-ci.md#release).
 
 ## License and attribution
 

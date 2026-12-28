@@ -28,4 +28,10 @@ describe("createBackend", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+
+  it("sends the github-issues backend to gh issue instead of a wrapper", () => {
+    expect(() =>
+      createBackend({ backend: "github-issues", label: "tasks.md", repo: "o/r" }, "."),
+    ).toThrow(/gh issue list --label tasks\.md --state open --repo o\/r/);
+  });
 });

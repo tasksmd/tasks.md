@@ -16,7 +16,7 @@ function fixture(files) {
 }
 
 const GOOD_GUIDE = `# Guide\n\n${REQUIRED_HEADINGS.join("\n\ntext\n\n")}\n`;
-const GOOD_README = "# X\n\n```bash\nnpx x && npx -y @tasks-md/cli doctor\n```\n\n[docs](docs/README.md)\n";
+const GOOD_README = "# X\n\n```bash\nnpx -y skills add tasksmd/tasks.md --skill '*' -y\n```\n\n[docs](docs/README.md)\n";
 
 test("this repo meets the docs contract", () => {
   assert.deepEqual(checkDocsContract(repoRoot), []);
@@ -98,11 +98,11 @@ test("story drift fails: no metric, a missing file, a renamed case, an unbound o
   }
 });
 
-test("the README's first quickstart block must end in the doctor", () => {
-  const root = fixture({ "AGENTS.md": GOOD_GUIDE, "README.md": "# X\n\n```bash\nnpx x\n```\n\n[docs](docs/README.md)\n", "docs/README.md": "" });
+test("the README's first quickstart block must install the skills, not a retired npm package", () => {
+  const root = fixture({ "AGENTS.md": GOOD_GUIDE, "README.md": "# X\n\n```bash\nnpx -y @tasks-md/cli init\n```\n\n[docs](docs/README.md)\n", "docs/README.md": "" });
   symlinkSync("AGENTS.md", join(root, "CLAUDE.md"));
   try {
-    assert.match(checkDocsContract(root).join("\n"), /first quickstart block must verify/);
+    assert.match(checkDocsContract(root).join("\n"), /first quickstart block must install the skills/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

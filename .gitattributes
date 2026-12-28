@@ -1,0 +1,3 @@
+# The Actions runner dereferences symlinks while staging remote actions.
+# This optional taskgrind link has no target in a standalone source archive.
+scripts/check-zero-ship-streak.mjs export-ignore
